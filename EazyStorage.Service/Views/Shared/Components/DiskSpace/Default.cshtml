@@ -1,0 +1,56 @@
+@model EazyStorage.Service.Storage.DiskSpaceStatus
+@{
+    var badgeClass = Model.State == "Healthy"
+        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+        : Model.State == "Warning"
+            ? "border-amber-200 bg-amber-50 text-amber-800"
+            : "border-rose-200 bg-rose-50 text-rose-700";
+
+    var barClass = Model.State == "Healthy"
+        ? "bg-blue-600"
+        : Model.State == "Warning"
+            ? "bg-amber-500"
+            : "bg-rose-600";
+}
+
+<section class="rounded-xl border border-slate-200 bg-white p-5" role="@(Model.State == "Healthy" ? "status" : "alert")">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+            <h2 class="text-sm font-semibold text-slate-900">Storage volume capacity</h2>
+            <span class="inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium @badgeClass">@Model.State</span>
+        </div>
+        <span class="text-xs text-slate-500">Reserve: <span class="font-mono font-medium text-slate-700 tabular-nums">@FormatBytes(Model.MinimumFreeBytes)</span> · Warning below <span class="font-mono font-medium text-slate-700 tabular-nums">@Model.WarningFreePercent%</span></span>
+    </div>
+
+    <p class="mt-1.5 text-xs text-slate-600">@Model.Message</p>
+
+    @if (Model.Capacity is { TotalBytes: > 0 } capacity)
+    {
+        var freePct = 100d * capacity.AvailableBytes / capacity.TotalBytes;
+        var usedPct = Math.Clamp(100d - freePct, 0d, 100d);
+        var usedBytes = Math.Max(0L, capacity.TotalBytes - capacity.AvailableBytes);
+        <div class="mt-4">
+            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                <div class="h-full rounded-full @barClass" style="width: @usedPct.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+            </div>
+            <dl class="mt-4 grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-4">
+                <div>
+                    <dt class="text-xs text-slate-500">Available</dt>
+                    <dd class="mt-0.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">@FormatBytes(capacity.AvailableBytes) <span class="font-normal text-slate-500">(@freePct.ToString("N1")%)</span></dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-slate-500">Used</dt>
+                    <dd class="mt-0.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">@FormatBytes(usedBytes)</dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-slate-500">Total capacity</dt>
+                    <dd class="mt-0.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">@FormatBytes(capacity.TotalBytes)</dd>
+                </div>
+                <div class="min-w-0">
+                    <dt class="text-xs text-slate-500">Mount / volume</dt>
+                    <dd class="mt-0.5 truncate font-mono text-sm font-medium text-slate-700" title="@capacity.Volume">@capacity.Volume</dd>
+                </div>
+            </dl>
+        </div>
+    }
+</section>

@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+    <HotReloadEnabled>true</HotReloadEnabled>
+    <UserSecretsId>fa14e076-6f73-4886-8d1f-f0a0f01f4718</UserSecretsId>
+    <BuildTimestampVersion>$([System.DateTime]::UtcNow.ToString('yyyy.M.d.H'))</BuildTimestampVersion>
+    <Version>$(BuildTimestampVersion)</Version>
+    <AssemblyVersion>$(BuildTimestampVersion)</AssemblyVersion>
+    <FileVersion>$(BuildTimestampVersion)</FileVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Areas\Buckets\Views\Shared\**" />
+    <Compile Remove="Areas\Setting\**" />
+    <Compile Remove="Data\**" />
+    <Content Remove="Areas\Buckets\Views\Shared\**" />
+    <Content Remove="Areas\Setting\**" />
+    <Content Remove="Data\**" />
+    <EmbeddedResource Remove="Areas\Buckets\Views\Shared\**" />
+    <EmbeddedResource Remove="Areas\Setting\**" />
+    <EmbeddedResource Remove="Data\**" />
+    <None Remove="Areas\Buckets\Views\Shared\**" />
+    <None Remove="Areas\Setting\**" />
+    <None Remove="Data\**" />
+    <Content Remove="node_modules\**;package.json;package-lock.json;tailwind.config.js;Styles\**" />
+    <None Remove="node_modules\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EazyStorage\EazyStorage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.10">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Proxies" Version="9.0.10" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="10.0.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.18.0" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.18.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.18.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.18.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.18.0" />
+    <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Areas\DashBoard\ViewModels\" />
+  </ItemGroup>
+
+</Project>

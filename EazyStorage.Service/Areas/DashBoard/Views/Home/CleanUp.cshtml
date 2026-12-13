@@ -1,0 +1,21 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Storage Cleanup";
+}
+
+<div class="max-w-7xl space-y-6">
+    <div>
+        <a class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors duration-150 hover:text-slate-900" href="/Dashboard">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" /></svg>
+            <span>Dashboard</span>
+        </a>
+        <h1 class="mt-1.5 text-xl font-semibold tracking-tight text-slate-900">Storage cleanup</h1>
+    </div>
+
+    @if (Model.Cleanup is not null)
+    {
+        @await Html.PartialAsync("_CleanupOverview", Model.Cleanup)
+        @await Html.PartialAsync("_CleanupFailures", Model.Cleanup)
+        @await Html.PartialAsync("_CleanupRuns", Model.Cleanup)
+    }
+</div>

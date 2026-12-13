@@ -1,0 +1,7 @@
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = "~/Areas/Authen/Views/Shared/_LoginLayout.cshtml";
+}
+
+@await Html.PartialAsync("_SignInIntroduction")
+@await Html.PartialAsync("_SignInForm")

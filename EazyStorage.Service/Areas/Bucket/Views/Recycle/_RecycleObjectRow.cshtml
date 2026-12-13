@@ -1,0 +1,28 @@
+@model (BucketRecycleViewModel Bucket, RecycledObjectViewModel Object)
+@{
+    var expiresUtc = Model.Object.DeletedUtc.AddDays(Model.Bucket.RetentionDays);
+}
+
+<tr class="transition-colors duration-150 hover:bg-slate-50/70">
+    <td class="px-5 py-3.5"><input type="checkbox" name="objectIds" value="@Model.Object.Id" form="recycle-bulk-restore" class="rounded border-slate-300" aria-label="Select @Model.Object.DisplayName" /></td>
+    <td class="px-5 py-3.5">
+        <div class="text-sm font-medium text-slate-900">@Model.Object.DisplayName</div>
+        <div class="mt-0.5 break-all font-mono text-xs text-slate-500">@Model.Object.Key</div>
+    </td>
+    <td class="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-600 tabular-nums">@Model.Object.VersionCount</td>
+    <td class="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums">@FormatBytes(Model.Object.TotalSize)</td>
+    <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-500 tabular-nums">@Model.Object.DeletedUtc.ToString("u")</td>
+    <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-500 tabular-nums">
+        @expiresUtc.ToString("u")
+        @if (expiresUtc <= DateTime.UtcNow)
+        {
+            <span class="mt-0.5 block font-sans text-[11px] font-medium text-amber-700">Awaiting cleanup</span>
+        }
+    </td>
+    <td class="px-5 py-3.5 text-right">
+        <form method="post" action="/Buckets/@Model.Bucket.BucketId/Recycle/@Model.Object.Id/restore">
+            @Html.AntiForgeryToken()
+            <button class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50" type="submit" aria-label="Restore @Model.Object.DisplayName">Restore</button>
+        </form>
+    </td>
+</tr>

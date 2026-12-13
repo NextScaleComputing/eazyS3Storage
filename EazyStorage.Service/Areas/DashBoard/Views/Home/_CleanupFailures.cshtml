@@ -1,0 +1,42 @@
+@model CleanupMonitoringViewModel
+
+<section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div class="border-b border-slate-200 px-5 py-4">
+        <h2 class="text-sm font-semibold text-slate-900">Cleanup failures</h2>
+        @if (Model.RepeatedFailures > 0)
+        {
+            <p class="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700" role="alert">@Model.RepeatedFailures items have failed at least @Model.FailureAlertThreshold consecutive cleanup attempts.</p>
+        }
+        <p class="mt-1 text-xs text-slate-500">Showing up to 50 unresolved items. Successful retries clear failure counters.</p>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                <tr>
+                    <th class="px-5 py-3">Operation / object</th>
+                    <th class="px-5 py-3">Attempts</th>
+                    <th class="px-5 py-3">Last failure (UTC)</th>
+                    <th class="px-5 py-3">Error</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @if (Model.Failures.Count == 0)
+                {
+                    <tr><td colspan="4" class="px-5 py-8 text-center text-xs text-slate-500">No unresolved cleanup failures</td></tr>
+                }
+                @foreach (var failure in Model.Failures)
+                {
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="px-5 py-3.5">
+                            <div class="text-xs font-medium text-slate-900">@failure.Operation</div>
+                            <a class="break-all font-mono text-xs text-blue-600 hover:underline" href="/Buckets/@failure.BucketId/Recycle">@failure.ObjectId</a>
+                        </td>
+                        <td class="px-5 py-3.5 font-mono text-xs font-medium text-rose-700 tabular-nums">@failure.ConsecutiveFailures</td>
+                        <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-600 tabular-nums">@failure.LastFailedUtc.ToString("u")</td>
+                        <td class="max-w-xl break-all px-5 py-3.5 text-xs text-slate-600">@failure.LastError</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,18 @@
+{
+  "profiles": {
+    "EazyStorage": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "launchUrl": "http://localhost:5000/",
+      "hotReloadProfile": "aspnetcore",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker",
+      "launchUrl": "http://localhost:8080",
+      "httpPort": 8080
+    }
+  }
+}

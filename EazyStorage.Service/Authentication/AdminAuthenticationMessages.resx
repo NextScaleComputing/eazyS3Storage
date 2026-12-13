@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="InvalidKey" xml:space="preserve"><value>Invalid admin key.</value></data>
+	<data name="RequiredKey" xml:space="preserve"><value>Admin:Password must be configured in appsettings or the Admin__Password environment variable and contain 1 to 2,048 nonblank characters. Legacy AdminKey is supported when Admin:Password is absent.</value></data>
+  <data name="KeyLabel" xml:space="preserve"><value>Admin key</value></data>
+  <data name="KeyPlaceholder" xml:space="preserve"><value>Enter your admin key</value></data>
+  <data name="BucketNameRequired" xml:space="preserve"><value>A bucket name is required.</value></data>
+  <data name="ProvisionConflict" xml:space="preserve"><value>A bucket or access key with that name or identifier already exists.</value></data>
+</root>

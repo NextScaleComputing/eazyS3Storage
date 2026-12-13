@@ -1,0 +1,22 @@
+@model CreateBucketViewModel
+
+<form action="/Buckets/Home/Create" method="post" class="space-y-4">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-xs font-medium text-rose-700"></div>
+    <div>
+        <label class="mb-1.5 block text-xs font-medium text-slate-700" asp-for="Name">Bucket name</label>
+        <input class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none transition-colors duration-150 focus:border-blue-600 focus:ring-2 focus:ring-blue-100" asp-for="Name" placeholder="my-bucket" required />
+        <span asp-validation-for="Name" class="mt-1 block text-xs text-rose-700"></span>
+    </div>
+    <div>
+        <label class="mb-1.5 block text-xs font-medium text-slate-700" asp-for="Description">Description (optional)</label>
+        <textarea class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition-colors duration-150 focus:border-blue-600 focus:ring-2 focus:ring-blue-100" asp-for="Description" placeholder="Purpose or owning service" maxlength="500" rows="3"></textarea>
+        <span asp-validation-for="Description" class="mt-1 block text-xs text-rose-700"></span>
+    </div>
+    <div>
+        <label class="mb-1.5 block text-xs font-medium text-slate-700" asp-for="QuotaGB">Quota limit in GB (default 1000 GB = 1 TB; blank for unlimited)</label>
+        <input class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none transition-colors duration-150 focus:border-blue-600 focus:ring-2 focus:ring-blue-100" asp-for="QuotaGB" type="number" min="0" step="any" placeholder="Unlimited" />
+        <span asp-validation-for="QuotaGB" class="mt-1 block text-xs text-rose-700"></span>
+    </div>
+    <button class="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700" type="submit">Create bucket</button>
+</form>

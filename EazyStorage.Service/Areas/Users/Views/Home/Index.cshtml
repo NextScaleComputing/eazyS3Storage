@@ -1,0 +1,200 @@
+@model IReadOnlyList<User>
+@{
+    ViewData["Title"] = "Users";
+    var now = DateTime.UtcNow;
+}
+
+<section class="max-w-7xl space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-xl font-semibold tracking-tight text-slate-900">Users &amp; access control</h1>
+        <button type="button" data-drawer-open="create-user-drawer" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" /></svg>
+            <span>Create user</span>
+        </button>
+    </div>
+
+    @if (TempData["UserSuccess"] is string success)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">@success</div>
+    }
+    @if (TempData["UserError"] is string error)
+    {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">@error</div>
+    }
+
+    <div id="create-user-drawer" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+        <div class="absolute inset-0 bg-slate-900/35" data-drawer-close></div>
+        <aside class="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="true" aria-labelledby="create-user-title">
+            <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                <h2 id="create-user-title" class="text-base font-semibold text-slate-900">Create user</h2>
+                <button type="button" data-drawer-close class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900" aria-label="Close drawer">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <form action="/Users/Create" method="post" class="space-y-4 p-6">
+                @Html.AntiForgeryToken()
+                <div>
+                    <label class="mb-1.5 block text-xs font-medium text-slate-700" for="new-username">Username</label>
+                    <input id="new-username" name="username" type="text" required minlength="3" maxlength="64" placeholder="jdoe" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-medium text-slate-700" for="new-displayname">Display name</label>
+                    <input id="new-displayname" name="displayName" type="text" maxlength="128" placeholder="Jane Doe" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-medium text-slate-700" for="new-password">Password</label>
+                    <input id="new-password" name="password" type="password" required minlength="8" maxlength="2048" placeholder="Min 8 characters" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-medium text-slate-700" for="new-role">Role</label>
+                    <select id="new-role" name="role" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
+                        <option value="Viewer">Viewer (Read-only)</option>
+                        <option value="Operator">Operator (Object Read/Write)</option>
+                        <option value="Admin">Admin (Full Access)</option>
+                    </select>
+                </div>
+                <div class="pt-2">
+                    <button type="submit" class="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700">Create user</button>
+                </div>
+            </form>
+        </aside>
+    </div>
+
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                    <tr>
+                        <th class="px-5 py-3">User</th>
+                        <th class="px-5 py-3">Role &amp; status</th>
+                        <th class="px-5 py-3">Last login (UTC)</th>
+                        <th class="px-5 py-3">Manage</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach (var user in Model)
+                    {
+                        var isLocked = user.LockoutEndUtc is { } lockoutEnd && lockoutEnd > now;
+                        var roleBadge = user.Role == UserRole.Admin
+                            ? "border-blue-200 bg-blue-50 text-blue-700"
+                            : "border-slate-200 bg-slate-50 text-slate-700";
+                        <tr class="align-top transition-colors duration-150 hover:bg-slate-50/70">
+                            <td class="px-5 py-4">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-medium text-slate-900">@user.Username</span>
+                                    @if (user.IsSystemManaged)
+                                    {
+                                        <span class="rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-blue-700">Env</span>
+                                    }
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(user.DisplayName))
+                                {
+                                    <div class="mt-0.5 text-xs text-slate-500">@user.DisplayName</div>
+                                }
+                                <div class="mt-1 font-mono text-[11px] text-slate-400 tabular-nums">Created @user.CreatedUtc.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                            </td>
+                            <td class="space-y-1.5 px-5 py-4">
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="rounded-md border px-2 py-0.5 text-xs font-medium @roleBadge">
+                                        @RoleNames.ToRoleName(user.Role)
+                                    </span>
+                                    @if (!user.IsEnabled)
+                                    {
+                                        <span class="rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700">Disabled</span>
+                                    }
+                                    else if (isLocked)
+                                    {
+                                        <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-xs font-medium text-amber-800">Locked until @user.LockoutEndUtc!.Value.ToString("HH:mm") UTC</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">Active</span>
+                                    }
+                                </div>
+                                @if (user.FailedLoginAttempts > 0)
+                                {
+                                    <div class="font-mono text-xs text-amber-700 tabular-nums">Failed logins: @user.FailedLoginAttempts</div>
+                                }
+                            </td>
+                            <td class="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-600 tabular-nums">
+                                @(user.LastLoginUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "Never")
+                            </td>
+                            <td class="px-5 py-4">
+                                @if (user.IsSystemManaged)
+                                {
+                                    <span class="text-xs leading-relaxed text-slate-500">Synced via <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">Admin__Username</code> / <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">Admin__Password</code></span>
+                                }
+                                else
+                                {
+                                    <div class="space-y-2.5">
+                                        <form action="/Users/@user.Id/Update" method="post" class="flex flex-wrap items-center gap-2">
+                                            @Html.AntiForgeryToken()
+                                            <input name="displayName" type="text" value="@user.DisplayName" maxlength="128" placeholder="Display name" class="w-32 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900" />
+                                            <select name="role" class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700">
+                                                <option value="Viewer" selected="@(user.Role == UserRole.Viewer)">Viewer</option>
+                                                <option value="Operator" selected="@(user.Role == UserRole.Operator)">Operator</option>
+                                                <option value="Admin" selected="@(user.Role == UserRole.Admin)">Admin</option>
+                                            </select>
+                                            <label class="flex cursor-pointer items-center gap-1 text-xs text-slate-700">
+                                                <input type="checkbox" name="isEnabled" value="true" checked="@user.IsEnabled" class="rounded border-slate-300" />
+                                                Enabled
+                                            </label>
+                                            <button type="submit" class="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">Save</button>
+                                        </form>
+
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <form action="/Users/@user.Id/ResetPassword" method="post" class="flex items-center gap-1.5">
+                                                @Html.AntiForgeryToken()
+                                                <input name="newPassword" type="password" required minlength="8" maxlength="2048" placeholder="New password" class="w-36 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900" />
+                                                <button type="submit" class="cursor-pointer rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 transition-colors duration-150 hover:bg-amber-100">Reset password</button>
+                                            </form>
+
+                                            @if (isLocked || user.FailedLoginAttempts > 0)
+                                            {
+                                                <form action="/Users/@user.Id/Unlock" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 transition-colors duration-150 hover:bg-blue-100">Unlock</button>
+                                                </form>
+                                            }
+
+                                            @if (!string.Equals(user.Username, User.Identity?.Name, StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <form action="/Users/@user.Id/Delete" method="post" onsubmit="return confirm('Delete user @user.Username?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 transition-colors duration-150 hover:bg-rose-100">Delete</button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const drawer = document.getElementById('create-user-drawer');
+            if (!drawer) return;
+            const openDrawer = () => {
+                drawer.classList.remove('hidden');
+                drawer.setAttribute('aria-hidden', 'false');
+                drawer.querySelector('input')?.focus();
+            };
+            const closeDrawer = () => {
+                drawer.classList.add('hidden');
+                drawer.setAttribute('aria-hidden', 'true');
+            };
+            document.querySelectorAll('[data-drawer-open="create-user-drawer"]').forEach(b => b.addEventListener('click', openDrawer));
+            drawer.querySelectorAll('[data-drawer-close]').forEach(b => b.addEventListener('click', closeDrawer));
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && !drawer.classList.contains('hidden')) closeDrawer();
+            });
+        })();
+    </script>
+}

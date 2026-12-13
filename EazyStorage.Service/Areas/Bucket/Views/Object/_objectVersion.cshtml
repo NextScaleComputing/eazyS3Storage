@@ -1,0 +1,45 @@
+@model BucketObjectDetailViewModel
+
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div class="border-b border-slate-200 px-5 py-4">
+        <h2 class="text-sm font-semibold text-slate-900">Version history</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                <tr>
+                    <th class="px-5 py-3">Created (UTC)</th>
+                    <th class="px-5 py-3 text-right">Size</th>
+                    <th class="px-5 py-3">Source</th>
+                    <th class="px-5 py-3 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+            @foreach (var version in Model.Versions)
+            {
+                <tr class="transition-colors duration-150 hover:bg-slate-50/70">
+                    <td class="whitespace-nowrap px-5 py-3 font-mono text-xs text-slate-900 tabular-nums">
+                        @version.CreatedUtc.ToString("u")
+                        @if (version.IsCurrent)
+                        {
+                            <span class="ml-2 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-sans text-[11px] font-medium text-emerald-700">Current</span>
+                        }
+                    </td>
+                    <td class="whitespace-nowrap px-5 py-3 text-right font-mono text-xs text-slate-700 tabular-nums">@FormatBytes(version.Size)</td>
+                    <td class="px-5 py-3 font-mono text-xs text-slate-500">
+                        @if (!string.IsNullOrWhiteSpace(version.SourceAccessKey))
+                        {
+                            <span>@version.SourceAccessKey</span>
+                        }
+                        else
+                        {
+                            <span class="font-sans">Web upload</span>
+                        }
+                    </td>
+                    <td class="px-5 py-3 text-right"><a class="text-xs font-medium text-blue-600 hover:underline" href="/Buckets/@Model.BucketId/objects/@Model.ObjectId/versions/@version.Id">Download</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

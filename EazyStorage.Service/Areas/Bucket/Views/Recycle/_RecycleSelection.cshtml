@@ -1,0 +1,21 @@
+<script>
+    (() => {
+        const form = document.getElementById('recycle-bulk-restore');
+        const all = document.getElementById('recycle-select-all');
+        const items = [...document.querySelectorAll('input[name="objectIds"][form="recycle-bulk-restore"]')];
+        if (!form || !all) return;
+        const update = () => {
+            const count = items.filter(item => item.checked).length;
+            form.querySelector('button').disabled = count === 0;
+            document.getElementById('recycle-selection-count').textContent = `${count} selected on this page`;
+            all.checked = items.length > 0 && count === items.length;
+            all.indeterminate = count > 0 && count < items.length;
+        };
+        all.addEventListener('change', () => {
+            items.forEach(item => item.checked = all.checked);
+            update();
+        });
+        items.forEach(item => item.addEventListener('change', update));
+        update();
+    })();
+</script>

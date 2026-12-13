@@ -1,0 +1,28 @@
+@model (BucketExplorerViewModel Bucket, BucketExplorerFolderViewModel Folder)
+
+<tr class="transition-colors duration-150 hover:bg-slate-50/70">
+    <td class="px-5 py-3" colspan="2">
+        <div class="flex items-center gap-2.5">
+            <svg class="h-4 w-4 shrink-0 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+            </svg>
+            <a class="font-medium text-slate-900 hover:text-blue-600 hover:underline" href="/Buckets/@Model.Bucket.Id/Explorer/@Model.Folder.Id">@Model.Folder.DisplayName</a>
+            @if (!string.IsNullOrWhiteSpace(Model.Folder.ShortName))
+            {
+                <span class="font-mono text-xs text-slate-400">@Model.Folder.Name</span>
+            }
+        </div>
+    </td>
+    <td class="px-5 py-3 text-right font-mono text-xs text-slate-400">—</td>
+    <td class="px-5 py-3 text-right font-mono text-xs text-slate-400">—</td>
+    <td class="px-5 py-3 font-mono text-xs text-slate-400">—</td>
+    <td class="px-5 py-3 text-right">
+        @if (Model.Folder.IsEmpty)
+        {
+            <form action="/Buckets/@Model.Bucket.Id/Explorer/@Model.Folder.Id/delete" method="post" onsubmit="return confirm('Delete this empty folder?');">
+                @Html.AntiForgeryToken()
+                <button class="cursor-pointer text-xs font-medium text-rose-600 hover:text-rose-800 hover:underline" type="submit">Delete</button>
+            </form>
+        }
+    </td>
+</tr>

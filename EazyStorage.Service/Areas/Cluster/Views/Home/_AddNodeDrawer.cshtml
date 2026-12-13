@@ -1,0 +1,39 @@
+@model ClusterOverview
+@{
+    var nextNodeNumber = Model.Nodes.Count + 1;
+    var suggestedNodeId = $"node-{nextNodeNumber}";
+}
+
+<div id="add-node-drawer" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+    <div class="absolute inset-0 bg-slate-900/35" data-drawer-close></div>
+    <aside class="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="true" aria-labelledby="add-node-title">
+        <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+            <h2 id="add-node-title" class="text-base font-semibold text-slate-900">Add cluster node</h2>
+            <button type="button" data-drawer-close class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900" aria-label="Close drawer">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+        </div>
+        <form action="/Cluster/JoinToken" method="post" class="space-y-4 p-6">
+            @Html.AntiForgeryToken()
+            <div>
+                <label class="mb-1.5 block text-xs font-medium text-slate-700" for="join-node-id">Target node ID</label>
+                <input id="join-node-id" name="TargetNodeId" type="text" required maxlength="64" value="@suggestedNodeId" placeholder="node-2" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+            </div>
+            <div>
+                <label class="mb-1.5 block text-xs font-medium text-slate-700" for="join-node-ip">Target host LAN IP or hostname</label>
+                <input id="join-node-ip" name="TargetAdvertiseIp" type="text" required maxlength="256" placeholder="192.168.10.12" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+            </div>
+            <div>
+                <label class="mb-1.5 block text-xs font-medium text-slate-700" for="join-failure-domain">Failure domain (rack or zone)</label>
+                <input id="join-failure-domain" name="FailureDomain" type="text" maxlength="64" value="default" placeholder="rack-b" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+            </div>
+            <div>
+                <label class="mb-1.5 block text-xs font-medium text-slate-700" for="join-expiry">Token lifetime (minutes)</label>
+                <input id="join-expiry" name="ExpiryMinutes" type="number" min="5" max="1440" value="30" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 tabular-nums outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+            </div>
+            <div class="pt-2">
+                <button type="submit" class="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700">Generate join config</button>
+            </div>
+        </form>
+    </aside>
+</div>

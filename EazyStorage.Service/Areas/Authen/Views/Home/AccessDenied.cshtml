@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Access Denied";
+    Layout = "~/Views/Shared/_Layout_Menu_Content.cshtml";
+}
+
+<section class="mx-auto max-w-md py-16 text-center">
+    <div class="mx-auto mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 font-mono text-sm font-semibold text-rose-700">403</div>
+    <h1 class="text-xl font-semibold tracking-tight text-slate-900">Access denied</h1>
+    <p class="mt-2 text-sm text-slate-600">Your current role does not have permission to view this page or perform this action.</p>
+    <div class="mt-6 flex justify-center gap-3">
+        <a href="/Dashboard" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700">Back to dashboard</a>
+        <a href="/Buckets" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">View buckets</a>
+    </div>
+</section>

@@ -1,0 +1,30 @@
+services:
+  eazystore:
+    image: docker.io/bitengine/eazystorageservice:latest
+    build:
+      context: ../..
+      dockerfile: EazyStorage.Service/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      APIKey: ${EAZYSTORAGE_API_KEY:-}
+      Admin__Username: ${EAZYSTORAGE_ADMIN_USERNAME:-admin}
+      Admin__Password: ${EAZYSTORAGE_ADMIN_PASSWORD:-}
+      S3__DefaultAccessKey: ${EAZYSTORAGE_S3_ACCESS_KEY:-}
+      S3__DefaultSecretKey: ${EAZYSTORAGE_S3_SECRET_KEY:-}
+      Storage__Encryption__MasterKey: ${EAZYSTORAGE_ENCRYPTION_MASTER_KEY:-}
+      Proxy__TrustForwardedHeaders: ${EAZYSTORAGE_TRUST_PROXY:-false}
+      Metrics__ScrapeToken: ${EAZYSTORAGE_METRICS_TOKEN:-}
+      Database__Host: ${EAZYSTORAGE_DB_HOST:-mariadb}
+      Database__Name: ${EAZYSTORAGE_DB_NAME:-eazystorage}
+      Database__Port: ${EAZYSTORAGE_DB_PORT:-3306}
+      Database__User: ${EAZYSTORAGE_DB_USER:-root}
+      Database__Password: ${EAZYSTORAGE_DB_PASSWORD:?Set EAZYSTORAGE_DB_PASSWORD}
+    volumes:
+      - eazystorage-storage:/app/data
+    restart: unless-stopped
+
+volumes:
+  eazystorage-storage:

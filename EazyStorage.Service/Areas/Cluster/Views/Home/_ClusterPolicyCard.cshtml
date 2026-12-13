@@ -1,0 +1,31 @@
+@model ClusterOverview
+@{
+    var backfillMbPerSec = Math.Max(1, Model.Policy.BackfillMaxBytesPerSecond / (1024 * 1024));
+}
+
+<div class="rounded-xl border border-slate-200 bg-white p-5">
+    <h2 class="text-sm font-semibold text-slate-900">Replication &amp; healing policy</h2>
+    <form action="/Cluster/Policy" method="post" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+        @Html.AntiForgeryToken()
+        <div>
+            <label class="mb-1.5 block text-xs font-medium text-slate-700" for="policy-replicas">Replication factor (R)</label>
+            <input id="policy-replicas" name="DesiredReplicationFactor" type="number" min="1" max="5" value="@Model.Policy.DesiredReplicationFactor" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 tabular-nums outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+        </div>
+        <div>
+            <label class="mb-1.5 block text-xs font-medium text-slate-700" for="policy-quorum">Write quorum (W)</label>
+            <input id="policy-quorum" name="MinWriteQuorum" type="number" min="1" max="5" value="@Model.Policy.MinWriteQuorum" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 tabular-nums outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+        </div>
+        <div>
+            <label class="mb-1.5 block text-xs font-medium text-slate-700" for="policy-throttle">Backfill throttle (MB/s)</label>
+            <input id="policy-throttle" name="BackfillMaxMegabytesPerSecond" type="number" min="1" max="10000" value="@backfillMbPerSec" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 tabular-nums outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+        </div>
+        <div>
+            <label class="mb-1.5 block text-xs font-medium text-slate-700" for="policy-concurrency">Max concurrent streams</label>
+            <input id="policy-concurrency" name="BackfillMaxConcurrency" type="number" min="1" max="16" value="@Model.Policy.BackfillMaxConcurrency" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 tabular-nums outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+        </div>
+        <input type="hidden" name="HeartbeatTimeoutSeconds" value="@Model.Policy.HeartbeatTimeoutSeconds" />
+        <div>
+            <button type="submit" class="w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition-colors duration-150 hover:bg-slate-50">Save policy</button>
+        </div>
+    </form>
+</div>

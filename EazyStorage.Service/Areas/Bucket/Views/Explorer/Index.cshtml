@@ -1,0 +1,34 @@
+@model BucketExplorerViewModel
+@{
+    ViewData["Title"] = $"{Model.Name} — Files";
+}
+
+<div class="max-w-7xl space-y-4">
+    @if (TempData["RecycleSuccess"] is string recycleSuccess)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">@recycleSuccess</div>
+    }
+    @if (TempData["ObjectError"] is string objectError)
+    {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">@objectError</div>
+    }
+    @if (TempData["UploadError"] is string uploadError)
+    {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">@uploadError</div>
+    }
+    @if (TempData["FolderDeleteError"] is string deleteError)
+    {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">@deleteError</div>
+    }
+
+    @await Html.PartialAsync("_ExplorerHeader.cshtml", Model)
+    @if (Model.Usage is not null)
+    {
+        <div class="rounded-xl border border-slate-200 bg-white px-5 py-4">
+            @await Html.PartialAsync("_StorageUsage", Model.Usage)
+        </div>
+    }
+    @await Html.PartialAsync("_ExplorerBreadcrumb.cshtml", Model)
+    @await Html.PartialAsync("_ExplorerRecycledCard.cshtml", Model)
+    @await Html.PartialAsync("_ExplorerContents.cshtml", Model)
+</div>

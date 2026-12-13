@@ -1,0 +1,76 @@
+@model BucketExplorerViewModel
+@if (!(User.IsInRole("Admin") || User.IsInRole("Operator")))
+{
+    return;
+}
+
+<div class="flex flex-wrap items-center gap-2">
+    <button class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-blue-700" type="button" data-drawer-open="explorer-actions-drawer" data-drawer-panel="upload">
+        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L8 8m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" /></svg>
+        <span>Upload</span>
+    </button>
+    @if (Model.FolderId is not null)
+    {
+        <button class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50" type="button" data-drawer-open="explorer-actions-drawer" data-drawer-panel="edit-folder">Edit short name</button>
+    }
+</div>
+
+<div id="explorer-actions-drawer" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+    <div class="absolute inset-0 bg-slate-900/35" data-drawer-close></div>
+    <aside class="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="true" aria-labelledby="explorer-actions-title">
+        <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+            <h2 id="explorer-actions-title" class="text-base font-semibold text-slate-900">Folder actions</h2>
+            <button class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900" type="button" data-drawer-close aria-label="Close drawer">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12" /></svg>
+            </button>
+        </div>
+        <div class="space-y-6 p-6">
+            <form data-drawer-form="upload" method="post" enctype="multipart/form-data" action="@(Model.FolderId is null ? $"/Buckets/{Model.Id}/Explorer/upload" : $"/Buckets/{Model.Id}/Explorer/{Model.FolderId}/upload")" class="hidden space-y-4">
+                @Html.AntiForgeryToken()
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-900">Upload files</h3>
+                    <label class="mb-1.5 mt-3 block text-xs font-medium text-slate-700" for="files">Select files</label>
+                    <input class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-slate-700 hover:file:bg-slate-200" type="file" id="files" name="files" multiple required />
+                </div>
+                <button class="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700" type="submit">Upload files</button>
+            </form>
+            @if (Model.FolderId is not null)
+            {
+                <form data-drawer-form="edit-folder" method="post" action="/Buckets/@Model.Id/Explorer/@Model.FolderId/shortname" class="hidden space-y-4">
+                    @Html.AntiForgeryToken()
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-900">Edit short name</h3>
+                        <p class="mt-1 break-all font-mono text-xs text-slate-500">@Model.FolderName</p>
+                        <label class="mb-1.5 mt-3 block text-xs font-medium text-slate-700" for="folder-short-name">Short name</label>
+                        <input class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" type="text" id="folder-short-name" name="ShortName" value="@Model.FolderShortName" placeholder="Optional display name" maxlength="255" />
+                    </div>
+                    <button class="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700" type="submit">Save short name</button>
+                </form>
+            }
+        </div>
+    </aside>
+</div>
+
+<script>
+    (() => {
+        const drawer = document.getElementById('explorer-actions-drawer');
+        if (!drawer) return;
+        const forms = drawer.querySelectorAll('[data-drawer-form]');
+        const openDrawer = (panel) => {
+            forms.forEach(form => form.classList.toggle('hidden', form.dataset.drawerForm !== panel));
+            drawer.classList.remove('hidden');
+            drawer.setAttribute('aria-hidden', 'false');
+            drawer.querySelector(`[data-drawer-form="${panel}"] input`)?.focus();
+        };
+        const closeDrawer = () => {
+            drawer.classList.add('hidden');
+            drawer.setAttribute('aria-hidden', 'true');
+        };
+
+        document.querySelectorAll('[data-drawer-open="explorer-actions-drawer"]').forEach(button => button.addEventListener('click', () => openDrawer(button.dataset.drawerPanel)));
+        drawer.querySelectorAll('[data-drawer-close]').forEach(button => button.addEventListener('click', closeDrawer));
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !drawer.classList.contains('hidden')) closeDrawer();
+        });
+    })();
+</script>

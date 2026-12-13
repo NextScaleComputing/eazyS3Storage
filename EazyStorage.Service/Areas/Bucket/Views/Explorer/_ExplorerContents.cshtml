@@ -1,0 +1,57 @@
+@model BucketExplorerViewModel
+@{
+    var baseExplorerUrl = Model.FolderId is null
+        ? $"/Buckets/{Model.Id}/Explorer"
+        : $"/Buckets/{Model.Id}/Explorer/{Model.FolderId}";
+}
+
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                <tr>
+                    <th class="px-5 py-3">Name</th>
+                    <th class="px-5 py-3">Type</th>
+                    <th class="px-5 py-3 text-right">Size</th>
+                    <th class="px-5 py-3 text-right">Versions</th>
+                    <th class="px-5 py-3">Created (UTC)</th>
+                    <th class="px-5 py-3 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @if (Model.FolderId is not null)
+                {
+                    @await Html.PartialAsync("_ExplorerParentRow.cshtml", Model)
+                }
+                @foreach (var folder in Model.Folders)
+                {
+                    @await Html.PartialAsync("_ExplorerFolderRow.cshtml", (Model, folder))
+                }
+                @foreach (var storedObject in Model.Objects)
+                {
+                    @await Html.PartialAsync("_ExplorerObjectRow.cshtml", (Model, storedObject))
+                }
+                @if (Model.Folders.Count == 0 && Model.Objects.Count == 0)
+                {
+                    @await Html.PartialAsync("_ExplorerEmptyRow.cshtml")
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-3 text-xs" aria-label="Explorer pages">
+            <span class="font-mono text-slate-500 tabular-nums">Page @Model.Page of @Model.TotalPages (@Model.TotalObjects.ToString("N0") files)</span>
+            <div class="flex gap-2">
+                @if (Model.Page > 1)
+                {
+                    <a class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50" href="@baseExplorerUrl?page=@(Model.Page - 1)">Previous</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50" href="@baseExplorerUrl?page=@(Model.Page + 1)">Next</a>
+                }
+            </div>
+        </nav>
+    }
+</div>

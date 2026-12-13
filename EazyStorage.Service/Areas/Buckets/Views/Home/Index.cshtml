@@ -1,0 +1,109 @@
+@model IReadOnlyList<BucketListItemViewModel>
+@{
+    ViewData["Title"] = "Buckets";
+}
+
+<div class="max-w-7xl space-y-5">
+    @if (TempData["BucketDeleteError"] is string deleteError)
+    {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">@deleteError</div>
+    }
+
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-xl font-semibold tracking-tight text-slate-900">Buckets</h1>
+        @if (User.IsInRole("Admin") && Model.Count > 0)
+        {
+            <button class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700" type="button" data-drawer-open="create-bucket-drawer">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" /></svg>
+                <span>Create bucket</span>
+            </button>
+        }
+    </div>
+
+    <div id="create-bucket-drawer" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+        <div class="absolute inset-0 bg-slate-900/35" data-drawer-close></div>
+        <aside class="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="true" aria-labelledby="create-bucket-title">
+            <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                <h2 id="create-bucket-title" class="text-base font-semibold text-slate-900">Create bucket</h2>
+                <button class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900" type="button" data-drawer-close aria-label="Close create bucket drawer">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <div class="p-6">
+                @await Html.PartialAsync("_Create.cshtml", new CreateBucketViewModel())
+            </div>
+        </aside>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="rounded-xl border border-slate-200 bg-white px-6 py-14 text-center">
+            <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <ellipse cx="12" cy="5" rx="9" ry="3" />
+                    <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+                    <path d="M3 12a9 3 0 0 0 18 0" />
+                </svg>
+            </div>
+            <h2 class="mt-4 text-sm font-semibold text-slate-900">No buckets yet</h2>
+            <p class="mt-1 text-xs text-slate-500">Create a bucket to start storing objects via the console or S3 API.</p>
+            @if (User.IsInRole("Admin"))
+            {
+                <button class="mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700" type="button" data-drawer-open="create-bucket-drawer">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" /></svg>
+                    <span>Create bucket</span>
+                </button>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                        <tr>
+                            <th scope="col" class="px-5 py-3">Name</th>
+                            <th scope="col" class="px-5 py-3 text-right">Objects</th>
+                            <th scope="col" class="px-5 py-3">Created (UTC)</th>
+                            <th scope="col" class="px-5 py-3">Storage / quota</th>
+                            <th scope="col" class="px-5 py-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var bucket in Model)
+                        {
+                            @await Html.PartialAsync("_BucketRow.cshtml", bucket)
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+@section Scripts {
+    <script>
+        (() => {
+            const drawer = document.getElementById('create-bucket-drawer');
+            if (!drawer) return;
+            const openDrawer = () => {
+                drawer.classList.remove('hidden');
+                drawer.setAttribute('aria-hidden', 'false');
+                drawer.querySelector('input')?.focus();
+            };
+            const closeDrawer = () => {
+                drawer.classList.add('hidden');
+                drawer.setAttribute('aria-hidden', 'true');
+            };
+
+            document.querySelectorAll('[data-drawer-open="create-bucket-drawer"]').forEach(btn => btn.addEventListener('click', openDrawer));
+            drawer.querySelectorAll('[data-drawer-close]').forEach(button => button.addEventListener('click', closeDrawer));
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && !drawer.classList.contains('hidden')) {
+                    closeDrawer();
+                }
+            });
+        })();
+    </script>
+}
+</div>

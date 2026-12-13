@@ -1,0 +1,45 @@
+@model BucketGalleryViewModel
+@{
+    ViewData["Title"] = $"{Model.Name} — Gallery";
+}
+
+<div class="max-w-7xl space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <nav class="flex flex-wrap items-center gap-1.5 font-mono text-xs text-slate-500" aria-label="Gallery path">
+                <a class="text-blue-600 hover:underline" href="/Buckets/@Model.Id">@Model.Name</a>
+                @foreach (var crumb in Model.Breadcrumbs)
+                {
+                    <span>/</span>
+                    <a class="text-blue-600 hover:underline" href="/Buckets/@Model.Id/@crumb.Id/gallery">@crumb.Name</a>
+                }
+            </nav>
+            <h1 class="mt-1 text-xl font-semibold tracking-tight text-slate-900">Gallery</h1>
+        </div>
+        @await Html.PartialAsync("_BucketNavigation", new BucketNavigationViewModel { BucketId = Model.Id, FolderId = Model.FolderId })
+    </div>
+
+    @if (Model.Images.Count == 0)
+    {
+        <div class="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+            No images found in this folder
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            @foreach (var image in Model.Images)
+            {
+                <a class="group overflow-hidden rounded-xl border border-slate-200 bg-white transition-colors duration-150 hover:border-slate-300" href="/Buckets/@Model.Id/objects/@image.ObjectId">
+                    <div class="aspect-square w-full overflow-hidden bg-slate-100">
+                        <img class="h-full w-full object-cover" src="/Buckets/@Model.Id/objects/@image.ObjectId/versions/@image.VersionId/preview" alt="@image.DisplayName" loading="lazy" />
+                    </div>
+                    <div class="border-t border-slate-100 p-3">
+                        <p class="truncate text-xs font-medium text-slate-900" title="@image.DisplayName">@image.DisplayName</p>
+                        <p class="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">@FormatBytes(image.Size)</p>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+</div>

@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "EazySpace.CLI.Testing": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}

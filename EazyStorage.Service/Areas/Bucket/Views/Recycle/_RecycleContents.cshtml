@@ -1,0 +1,70 @@
+@model BucketRecycleViewModel
+
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <form method="get" action="/Buckets/@Model.BucketId/Recycle" class="flex flex-wrap items-end gap-3 border-b border-slate-200 bg-slate-50/70 p-4">
+        @if (Model.FolderId.HasValue)
+        {
+            <input type="hidden" name="folderId" value="@Model.FolderId" />
+        }
+        <div class="min-w-48 flex-1">
+            <label class="mb-1 block text-xs font-medium text-slate-700" for="recycle-search">Search</label>
+            <input class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" id="recycle-search" name="search" value="@Model.Search" placeholder="Path or short name" />
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium text-slate-700" for="deleted-from">Deleted from (UTC)</label>
+            <input class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" id="deleted-from" type="date" name="deletedFromUtc" value="@Model.DeletedFromUtc?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium text-slate-700" for="deleted-to">Deleted through (UTC)</label>
+            <input class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" id="deleted-to" type="date" name="deletedToUtc" value="@Model.DeletedToUtc?.ToString("yyyy-MM-dd")" />
+        </div>
+        <button class="cursor-pointer rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white transition-colors duration-150 hover:bg-blue-700" type="submit">Filter</button>
+        <a class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition-colors duration-150 hover:bg-slate-50" asp-area="Bucket" asp-controller="Recycle" asp-action="Index" asp-route-id="@Model.BucketId" asp-route-folderId="@Model.FolderId">Reset</a>
+    </form>
+
+    <form id="recycle-bulk-restore" method="post" action="/Buckets/@Model.BucketId/Recycle/restore" class="flex items-center gap-3 border-b border-slate-200 px-5 py-3">
+        @Html.AntiForgeryToken()
+        <button class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50" type="submit">Restore selected</button>
+        <span id="recycle-selection-count" class="text-xs text-slate-500" aria-live="polite">Select files on this page</span>
+    </form>
+
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                <tr>
+                    <th class="px-5 py-3" scope="col"><input id="recycle-select-all" type="checkbox" class="rounded border-slate-300" aria-label="Select all files on this page" /></th>
+                    <th class="px-5 py-3" scope="col">File / original path</th>
+                    <th class="px-5 py-3 text-right" scope="col">Versions</th>
+                    <th class="px-5 py-3 text-right" scope="col">Retained size</th>
+                    <th class="px-5 py-3" scope="col">Deleted (UTC)</th>
+                    <th class="px-5 py-3" scope="col">Expires (UTC)</th>
+                    <th class="px-5 py-3 text-right" scope="col">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @if (Model.Objects.Count == 0)
+                {
+                    <tr><td colspan="7" class="px-5 py-10 text-center text-xs text-slate-500">No recycled files match the current filters</td></tr>
+                }
+                @foreach (var item in Model.Objects)
+                {
+                    @await Html.PartialAsync("_RecycleObjectRow", (Bucket: Model, Object: item))
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-3 text-xs" aria-label="Recycle bin pages">
+        <span class="font-mono text-slate-500 tabular-nums">Page @Model.Page of @Model.TotalPages</span>
+        <div class="flex gap-2">
+            @if (Model.Page > 1)
+            {
+                <a class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50" asp-area="Bucket" asp-controller="Recycle" asp-action="Index" asp-route-id="@Model.BucketId" asp-route-folderId="@Model.FolderId" asp-route-page="@(Model.Page - 1)" asp-route-search="@Model.Search" asp-route-deletedFromUtc="@Model.DeletedFromUtc?.ToString("yyyy-MM-dd")" asp-route-deletedToUtc="@Model.DeletedToUtc?.ToString("yyyy-MM-dd")">Previous</a>
+            }
+            @if (Model.Page < Model.TotalPages)
+            {
+                <a class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50" asp-area="Bucket" asp-controller="Recycle" asp-action="Index" asp-route-id="@Model.BucketId" asp-route-folderId="@Model.FolderId" asp-route-page="@(Model.Page + 1)" asp-route-search="@Model.Search" asp-route-deletedFromUtc="@Model.DeletedFromUtc?.ToString("yyyy-MM-dd")" asp-route-deletedToUtc="@Model.DeletedToUtc?.ToString("yyyy-MM-dd")">Next</a>
+            }
+        </div>
+    </nav>
+</div>

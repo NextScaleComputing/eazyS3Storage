@@ -1,0 +1,10 @@
+@model RecycleObjectFormViewModel
+
+<form method="post" action="/Buckets/@Model.BucketId/objects/@Model.ObjectId/delete" onsubmit="return confirm('Move this file and all its versions to the recycle bin?');">
+    @Html.AntiForgeryToken()
+    @if (!string.IsNullOrEmpty(Model.ReturnUrl))
+    {
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+    }
+    <button class="cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 @(Model.IsProtected ? "border-amber-200 bg-amber-50 text-amber-800" : "border-slate-300 bg-white text-slate-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700")" type="submit" disabled="@Model.IsProtected">@(Model.IsProtected ? "Protected" : "Recycle")</button>
+</form>

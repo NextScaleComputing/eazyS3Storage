@@ -1,0 +1,45 @@
+@model EazyStorage.Service.ViewModels.Dashboard.BucketStorageUsageViewModel
+@{
+    var barColor = Model.IsFull
+        ? "bg-rose-600"
+        : Model.PercentUsed >= 85
+            ? "bg-amber-500"
+            : "bg-blue-600";
+    var percentWidth = Math.Clamp(Model.PercentUsed, 0, 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    var percentLabel = Model.UsedBytes == 0
+        ? "0%"
+        : Model.PercentUsed < 0.01
+            ? "<0.01%"
+            : Model.PercentUsed < 1
+                ? $"{Model.PercentUsed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%"
+                : $"{Model.PercentUsed.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}%";
+    var percentTextColor = Model.IsFull
+        ? "text-rose-700"
+        : Model.PercentUsed >= 85
+            ? "text-amber-700"
+            : "text-slate-600";
+}
+
+<div class="min-w-48 text-sm">
+    <div class="flex items-baseline justify-between gap-3 font-mono text-xs tabular-nums">
+        <div class="font-medium text-slate-900">
+            <span>@FormatBytes(Model.UsedBytes)</span>
+            <span class="mx-1 text-slate-400">/</span>
+            <span class="text-slate-600">@(Model.QuotaBytes.HasValue ? FormatBytes(Model.QuotaBytes.Value) : "Unlimited")</span>
+        </div>
+        @if (Model.QuotaBytes.HasValue)
+        {
+            <span class="font-medium @percentTextColor">@percentLabel</span>
+        }
+    </div>
+    @if (Model.QuotaBytes.HasValue)
+    {
+        <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow="@Model.PercentUsed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" aria-valuemin="0" aria-valuemax="100" aria-label="Bucket storage usage">
+            <div class="h-full rounded-full @barColor @(Model.UsedBytes > 0 ? "min-w-[3px]" : "")" style="width: @percentWidth%"></div>
+        </div>
+        @if (Model.IsFull)
+        {
+            <p class="mt-1 text-xs font-medium text-rose-700">Quota reached — uploads blocked</p>
+        }
+    }
+</div>

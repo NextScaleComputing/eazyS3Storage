@@ -1,0 +1,15 @@
+@model BucketEditPageViewModel
+
+<section class="rounded-xl border border-slate-200 bg-white p-5">
+    <h3 class="mb-3 text-sm font-semibold text-slate-900">Storage quota</h3>
+    @await Html.PartialAsync("_StorageUsage", new BucketStorageUsageViewModel { UsedBytes = Model.UsedBytes, QuotaBytes = Model.QuotaBytes })
+    <form class="mt-4 flex flex-col gap-3" action="/Buckets/@Model.Id/quota" method="post">
+        @Html.AntiForgeryToken()
+        <div>
+            <label class="mb-1.5 block text-xs font-medium text-slate-700" for="bucket-quota">Limit in GB (blank means unlimited)</label>
+            <input class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" id="bucket-quota" name="QuotaGB" type="number" min="0" step="any" value="@((Model.QuotaBytes / 1000000000m)?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="Unlimited" />
+        </div>
+        <p class="text-xs leading-relaxed text-slate-500">1 GB = 1,000,000,000 bytes. All versions and recycled files count. Lowering the limit never deletes data; uploads stay blocked while usage is over the limit.</p>
+        <button class="self-start cursor-pointer rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white transition-colors duration-150 hover:bg-blue-700" type="submit">Save quota</button>
+    </form>
+</section>

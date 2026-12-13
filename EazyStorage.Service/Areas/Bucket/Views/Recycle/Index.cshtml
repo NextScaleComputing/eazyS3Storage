@@ -1,0 +1,20 @@
+@model BucketRecycleViewModel
+@{
+    ViewData["Title"] = $"{Model.BucketName} — Recycle Bin";
+}
+
+<div class="max-w-7xl space-y-5">
+    @await Html.PartialAsync("_RecycleHeader", Model)
+
+    @if (TempData["RecycleSuccess"] is string success)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">@success</div>
+    }
+    @if (TempData["RecycleError"] is string error)
+    {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">@error</div>
+    }
+
+    @await Html.PartialAsync("_RecycleContents", Model)
+    @await Html.PartialAsync("_RecycleSelection")
+</div>

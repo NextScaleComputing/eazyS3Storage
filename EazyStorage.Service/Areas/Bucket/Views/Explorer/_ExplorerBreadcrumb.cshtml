@@ -1,0 +1,15 @@
+@model BucketExplorerViewModel
+
+<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+    <nav class="flex flex-wrap items-center gap-1.5 font-mono text-xs" aria-label="Folder path">
+        <a class="font-medium text-blue-600 hover:underline" href="/Buckets/@Model.Id/Explorer">/</a>
+        @foreach (var crumb in Model.Breadcrumbs)
+        {
+            <span class="text-slate-400">/</span>
+            <a class="font-medium text-blue-600 hover:underline" href="/Buckets/@Model.Id/Explorer/@crumb.Id">@(string.IsNullOrWhiteSpace(crumb.DisplayName) ? crumb.Name : $"{crumb.DisplayName} ({crumb.Name})")</a>
+        }
+    </nav>
+    <div class="flex items-center gap-2">
+        @await Html.PartialAsync("_ExplorerActions.cshtml", Model)
+    </div>
+</div>

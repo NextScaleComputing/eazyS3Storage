@@ -1,0 +1,296 @@
+@model ApiKeysIndexViewModel
+@{
+    ViewData["Title"] = "API Keys";
+    var now = DateTime.UtcNow;
+}
+
+<section class="max-w-7xl space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-xl font-semibold tracking-tight text-slate-900">API keys</h1>
+        <button type="button" data-drawer-open="create-apikey-drawer" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" /></svg>
+            <span>Create API key</span>
+        </button>
+    </div>
+
+    @if (TempData["RevealedSecretKey"] is string revealedSecret && TempData["RevealedAccessKey"] is string revealedAccess)
+    {
+        <div class="rounded-xl border border-amber-300 bg-amber-50 p-5" role="status">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-semibold text-amber-950">Save S3 credentials for "@(TempData["RevealedKeyName"] ?? "API Key")"</h2>
+                <span class="rounded-md border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">Shown once</span>
+            </div>
+            <p class="mt-1 text-xs text-amber-900">This secret key will not be displayed again after leaving this page. Store it securely in your secret manager.</p>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                <div class="rounded-lg border border-amber-200 bg-white p-3">
+                    <div class="text-xs font-medium text-slate-500">Access key</div>
+                    <div class="mt-1 flex items-center justify-between gap-2">
+                        <code id="revealed-access" class="break-all font-mono text-xs font-medium text-slate-900">@revealedAccess</code>
+                        <button type="button" onclick="copyText('revealed-access', this)" class="shrink-0 cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">Copy</button>
+                    </div>
+                </div>
+                <div class="rounded-lg border border-amber-200 bg-white p-3">
+                    <div class="text-xs font-medium text-slate-500">Secret key</div>
+                    <div class="mt-1 flex items-center justify-between gap-2">
+                        <code id="revealed-secret" class="break-all font-mono text-xs font-medium text-slate-900">@revealedSecret</code>
+                        <button type="button" onclick="copyText('revealed-secret', this)" class="shrink-0 cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">Copy</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (TempData["ApiKeySuccess"] is string success)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">@success</div>
+    }
+    @if (TempData["ApiKeyError"] is string error)
+    {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">@error</div>
+    }
+
+    <div id="create-apikey-drawer" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+        <div class="absolute inset-0 bg-slate-900/35" data-drawer-close></div>
+        <aside class="absolute inset-y-0 right-0 flex w-full max-w-lg flex-col border-l border-slate-200 bg-white shadow-xl" role="dialog" aria-modal="true" aria-labelledby="create-apikey-title">
+            <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                <h2 id="create-apikey-title" class="text-base font-semibold text-slate-900">Create S3 API key</h2>
+                <button type="button" data-drawer-close class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900" aria-label="Close drawer">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+            </div>
+            <form action="/ApiKeys/Create" method="post" class="flex-1 space-y-4 overflow-y-auto p-6">
+                @Html.AntiForgeryToken()
+                <div>
+                    <label class="mb-1.5 block text-xs font-medium text-slate-700" for="key-name">Name</label>
+                    <input id="key-name" name="name" type="text" required maxlength="128" placeholder="backup-worker" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-medium text-slate-700" for="key-desc">Description (optional)</label>
+                    <input id="key-desc" name="description" type="text" maxlength="500" placeholder="Nightly database backups" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                </div>
+                <div>
+                    <label class="mb-1.5 block text-xs font-medium text-slate-700" for="key-expires">Expires (UTC, optional)</label>
+                    <input id="key-expires" name="expiresUtc" type="datetime-local" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                </div>
+
+                <div class="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <div class="flex flex-wrap items-center gap-5">
+                        <label class="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-800">
+                            <input type="radio" name="allBuckets" value="false" checked onchange="toggleCreateScope(false)" />
+                            Specific buckets
+                        </label>
+                        <label class="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-800">
+                            <input type="radio" name="allBuckets" value="true" onchange="toggleCreateScope(true)" />
+                            All buckets (*)
+                        </label>
+                    </div>
+
+                    <div id="create-global-scope" class="hidden">
+                        <label class="mb-1.5 block text-xs font-medium text-slate-700" for="create-global-perm">All-buckets permission</label>
+                        <select id="create-global-perm" name="globalPermission" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+                            <option value="ReadOnly">ReadOnly (Get / Head / List)</option>
+                            <option value="ReadWrite">ReadWrite (+ Put / Copy / Delete / Tag)</option>
+                            <option value="FullAccess">FullAccess (+ Create Bucket)</option>
+                        </select>
+                    </div>
+
+                    <div id="create-bucket-scope">
+                        <div class="mb-2 text-xs font-medium text-slate-700">Bucket permissions</div>
+                        @if (Model.Buckets.Count == 0)
+                        {
+                            <p class="text-xs text-slate-500">No buckets exist yet. Create a bucket first or choose "All buckets (*)".</p>
+                        }
+                        else
+                        {
+                            <div class="space-y-2">
+                                @foreach (var bucket in Model.Buckets)
+                                {
+                                    <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                                        <span class="truncate font-mono text-xs font-medium text-slate-800">@bucket.Name</span>
+                                        <select name="bucketPermissions[@bucket.Id]" class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700">
+                                            <option value="None">No access</option>
+                                            <option value="ReadOnly">ReadOnly</option>
+                                            <option value="ReadWrite">ReadWrite</option>
+                                        </select>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" class="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700">Generate API key</button>
+                </div>
+            </form>
+        </aside>
+    </div>
+
+    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                    <tr>
+                        <th class="px-5 py-3">Key &amp; status</th>
+                        <th class="px-5 py-3">Permissions</th>
+                        <th class="px-5 py-3">Usage &amp; expiry (UTC)</th>
+                        <th class="px-5 py-3">Lifecycle actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @foreach (var key in Model.ApiKeys)
+                    {
+                        var status = ApiKeyService.GetStatus(key, now);
+                        var hasGrace = ApiKeyService.HasActiveGraceSecret(key, now);
+                        var statusBadge = status == ApiKeyLifecycleStatus.Active
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : status == ApiKeyLifecycleStatus.Suspended || status == ApiKeyLifecycleStatus.Expired
+                                ? "border-amber-200 bg-amber-50 text-amber-800"
+                                : "border-rose-200 bg-rose-50 text-rose-700";
+                        <tr class="align-top transition-colors duration-150 hover:bg-slate-50/70">
+                            <td class="space-y-1 px-5 py-4">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-medium text-slate-900">@key.Name</span>
+                                    @if (key.IsSystemManaged)
+                                    {
+                                        <span class="rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-blue-700">Env</span>
+                                    }
+                                    <span class="rounded-md border px-1.5 py-0.5 text-[11px] font-medium @statusBadge">@status</span>
+                                </div>
+                                <div class="font-mono text-xs text-slate-600">@key.AccessKey</div>
+                                @if (!string.IsNullOrWhiteSpace(key.Description))
+                                {
+                                    <div class="text-xs text-slate-500">@key.Description</div>
+                                }
+                                @if (hasGrace)
+                                {
+                                    <div class="text-xs font-medium text-amber-800">Rotation grace until <span class="font-mono tabular-nums">@key.PreviousSecretExpiresUtc!.Value.ToString("yyyy-MM-dd HH:mm")</span> UTC</div>
+                                }
+                                @if (key.RevokedUtc is not null && !string.IsNullOrWhiteSpace(key.RevokedReason))
+                                {
+                                    <div class="text-xs text-rose-700">Revoked: @key.RevokedReason</div>
+                                }
+                            </td>
+                            <td class="px-5 py-4 text-xs">
+                                @if (key.AllBuckets)
+                                {
+                                    <span class="inline-flex whitespace-nowrap rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-xs font-medium text-blue-700">* · @key.GlobalPermission</span>
+                                }
+                                else
+                                {
+                                    <div class="flex flex-wrap gap-1.5">
+                                        @foreach (var grant in key.BucketPermissions.OrderBy(x => x.Bucket?.Name))
+                                        {
+                                            <span class="inline-flex rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-700">
+                                                @(grant.Bucket?.Name ?? grant.BucketId.ToString()): <span class="ml-1 font-semibold text-slate-900">@grant.Permission</span>
+                                            </span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td class="space-y-1 whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-600 tabular-nums">
+                                <div>Last used: <span class="text-slate-800">@(key.LastUsedUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Never")</span></div>
+                                <div>Expires: <span class="text-slate-800">@(key.ExpiresUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Never")</span></div>
+                                @if (key.LastRotatedUtc is not null)
+                                {
+                                    <div>Rotated: <span class="text-slate-800">@key.LastRotatedUtc.Value.ToString("yyyy-MM-dd HH:mm")</span></div>
+                                }
+                                <div class="font-sans text-[11px] text-slate-400">By @(key.CreatedBy ?? "system")</div>
+                            </td>
+                            <td class="px-5 py-4">
+                                @if (key.IsSystemManaged)
+                                {
+                                    <span class="text-xs leading-relaxed text-slate-500">Synced from <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">S3__DefaultAccessKey</code> / <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">S3__DefaultSecretKey</code></span>
+                                }
+                                else if (status == ApiKeyLifecycleStatus.Revoked)
+                                {
+                                    <form action="/ApiKeys/@key.Id/Delete" method="post" onsubmit="return confirm('Permanently delete revoked API key @key.Name?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 transition-colors duration-150 hover:bg-rose-100">Delete revoked key</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <div class="space-y-2">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <a href="/ApiKeys/@key.Id/Edit" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">Edit</a>
+
+                                            @if (key.IsSuspended)
+                                            {
+                                                <form action="/ApiKeys/@key.Id/Resume" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 transition-colors duration-150 hover:bg-emerald-100">Resume</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <form action="/ApiKeys/@key.Id/Suspend" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="cursor-pointer rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 transition-colors duration-150 hover:bg-amber-100">Suspend</button>
+                                                </form>
+                                            }
+
+                                            @if (hasGrace)
+                                            {
+                                                <form action="/ApiKeys/@key.Id/ClearPreviousSecret" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="cursor-pointer rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-800 transition-colors duration-150 hover:bg-amber-50">End grace</button>
+                                                </form>
+                                            }
+                                        </div>
+
+                                        <form action="/ApiKeys/@key.Id/Rotate" method="post" class="flex flex-wrap items-center gap-1.5">
+                                            @Html.AntiForgeryToken()
+                                            <input name="graceHours" type="number" min="0" max="720" value="24" class="w-16 rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-900" title="Grace period in hours (0 = immediate)" />
+                                            <span class="text-xs text-slate-500">h grace</span>
+                                            <button type="submit" class="cursor-pointer rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 transition-colors duration-150 hover:bg-blue-100">Rotate secret</button>
+                                        </form>
+
+                                        <form action="/ApiKeys/@key.Id/Revoke" method="post" class="flex flex-wrap items-center gap-1.5" onsubmit="return confirm('Permanently revoke API key @key.Name? This cannot be undone.');">
+                                            @Html.AntiForgeryToken()
+                                            <input name="reason" type="text" maxlength="256" placeholder="Revoke reason" class="w-36 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900" />
+                                            <button type="submit" class="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 transition-colors duration-150 hover:bg-rose-100">Revoke</button>
+                                        </form>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        function toggleCreateScope(allBuckets) {
+            document.getElementById('create-global-scope').classList.toggle('hidden', !allBuckets);
+            document.getElementById('create-bucket-scope').classList.toggle('hidden', allBuckets);
+        }
+        function copyText(id, btn) {
+            navigator.clipboard.writeText(document.getElementById(id).textContent);
+            const original = btn.textContent;
+            btn.textContent = 'Copied';
+            setTimeout(() => { btn.textContent = original; }, 1500);
+        }
+        (() => {
+            const drawer = document.getElementById('create-apikey-drawer');
+            if (!drawer) return;
+            const openDrawer = () => {
+                drawer.classList.remove('hidden');
+                drawer.setAttribute('aria-hidden', 'false');
+                drawer.querySelector('input')?.focus();
+            };
+            const closeDrawer = () => {
+                drawer.classList.add('hidden');
+                drawer.setAttribute('aria-hidden', 'true');
+            };
+            document.querySelectorAll('[data-drawer-open="create-apikey-drawer"]').forEach(b => b.addEventListener('click', openDrawer));
+            drawer.querySelectorAll('[data-drawer-close]').forEach(b => b.addEventListener('click', closeDrawer));
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && !drawer.classList.contains('hidden')) closeDrawer();
+            });
+        })();
+    </script>
+}

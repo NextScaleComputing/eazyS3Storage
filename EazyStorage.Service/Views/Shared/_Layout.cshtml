@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - EazyStorage</title>
+    @await Html.PartialAsync("~/Views/Shared/_ThemeHead.cshtml")
+</head>
+<body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
+    <header class="border-b border-slate-200 bg-white">
+        <div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
+            <a href="/Dashboard" class="flex items-center gap-2.5 text-slate-900">
+                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m3.3 7 8.7 5 8.7-5M12 22V12" />
+                    </svg>
+                </span>
+                <span class="text-sm font-semibold tracking-tight">EazyStorage</span>
+            </a>
+            <a href="/Dashboard" class="text-xs font-medium text-slate-600 transition-colors duration-150 hover:text-slate-900">Back to console</a>
+        </div>
+    </header>
+    <main class="mx-auto min-h-[calc(100vh-7.5rem)] max-w-5xl px-6 py-8">
+        @RenderBody()
+    </main>
+    <footer class="border-t border-slate-200 bg-white px-6 py-4 text-center text-xs text-slate-500">
+        <div class="mx-auto max-w-5xl">&copy; @DateTime.UtcNow.Year EazyStorage</div>
+    </footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

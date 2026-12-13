@@ -1,0 +1,25 @@
+@model BucketRecycleViewModel
+
+<div class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <a class="inline-flex items-center gap-1 font-mono text-xs font-medium text-slate-500 transition-colors duration-150 hover:text-slate-900" href="/Buckets/@Model.BucketId/Explorer">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" /></svg>
+                <span>@Model.BucketName / Files</span>
+            </a>
+            <h1 class="mt-1 text-xl font-semibold tracking-tight text-slate-900">Recycle bin</h1>
+            <p class="mt-1 text-xs text-slate-500">
+                <span class="font-mono font-medium text-slate-700 tabular-nums">@Model.TotalItems.ToString("N0")</span> recycled files · Total retained <span class="font-mono font-medium text-slate-700 tabular-nums">@FormatBytes(Model.TotalRetainedBytes)</span> · Matching filters <span class="font-mono font-medium text-slate-700 tabular-nums">@FormatBytes(Model.FilteredRetainedBytes)</span>
+            </p>
+            @if (Model.FolderId.HasValue)
+            {
+                <p class="mt-1 text-xs text-slate-600">Folder: <span class="font-mono">@Model.FolderPath/</span> · <a class="text-blue-600 hover:underline" href="/Buckets/@Model.BucketId/Explorer/@Model.FolderId">Back to folder</a> · <a class="text-blue-600 hover:underline" href="/Buckets/@Model.BucketId/Recycle">All recycled files</a></p>
+            }
+        </div>
+        @await Html.PartialAsync("_BucketNavigation", new BucketNavigationViewModel { BucketId = Model.BucketId })
+    </div>
+
+    <div class="rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-xs leading-relaxed text-slate-600">
+        Files are retained for <span class="font-mono font-medium text-slate-900 tabular-nums">@Model.RetentionDays</span> days after deletion before permanent cleanup (every <span class="font-mono font-medium text-slate-900 tabular-nums">@Model.CleanupIntervalMinutes</span> min, UTC). Restoring returns the file and all versions to its original path.
+    </div>
+</div>

@@ -1,0 +1,12 @@
+@model BucketObjectDetailViewModel
+
+<nav class="flex flex-wrap items-center gap-1.5 font-mono text-xs text-slate-500" aria-label="Object location">
+    <a class="text-blue-600 hover:underline" href="/Buckets">Buckets</a>
+    <span>/</span>
+    <a class="text-blue-600 hover:underline" href="/Buckets/@Model.BucketId">@Model.BucketName</a>
+    @foreach (var crumb in Model.Breadcrumbs)
+    {
+        <span>/</span>
+        <a class="text-blue-600 hover:underline" href="/Buckets/@Model.BucketId/Explorer/@crumb.Id">@crumb.Name</a>
+    }
+</nav>

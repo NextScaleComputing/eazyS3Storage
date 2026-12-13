@@ -1,0 +1,188 @@
+@using EazyStorage.Service.Authentication
+@model DashboardViewModel
+@{
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+    var currentUser = User.Identity?.Name ?? string.Empty;
+    var currentRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? string.Empty;
+    var path = Context.Request.Path.Value ?? string.Empty;
+
+    bool IsActive(string prefix, bool exact = false) =>
+        exact
+            ? path.Equals(prefix, StringComparison.OrdinalIgnoreCase)
+            : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+
+    var isOperations = IsActive("/Dashboard/Operations");
+    var isDashboard = !isOperations && (IsActive("/Dashboard", exact: true) || IsActive("/Dashboard/CleanUp"));
+    var isBuckets = IsActive("/Buckets");
+    var isApiKeys = IsActive("/ApiKeys");
+    var isUsers = IsActive("/Users");
+    var isCluster = IsActive("/Cluster");
+    var isAudit = IsActive("/Audit");
+
+    string NavClass(bool active) => active
+        ? "flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 transition-colors duration-150"
+        : "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900";
+
+    string CountClass(bool active) => active
+        ? "font-mono text-xs font-medium text-blue-700 tabular-nums"
+        : "font-mono text-xs text-slate-400 tabular-nums";
+}
+
+<aside class="flex min-h-0 w-full flex-col border-b border-slate-200 bg-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:border-b-0 lg:border-r">
+    <div class="flex h-14 items-center justify-between border-b border-slate-200 px-4">
+        <a href="/Dashboard" class="flex items-center gap-2.5 text-slate-900">
+            <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m3.3 7 8.7 5 8.7-5M12 22V12" />
+                </svg>
+            </span>
+            <span class="text-sm font-semibold tracking-tight text-slate-900">EazyStorage</span>
+        </a>
+        <button id="leftMenuToggle" type="button" class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors duration-150 hover:bg-slate-50 hover:text-slate-900 lg:hidden" aria-expanded="false" aria-controls="leftMenuContent">
+            <span class="sr-only">Toggle navigation</span>
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+        </button>
+    </div>
+
+    <div id="leftMenuContent" class="hidden flex-col justify-between p-3 lg:flex lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <div class="space-y-5">
+            <div>
+                <p class="mb-1.5 px-3 text-xs font-medium text-slate-400">Storage</p>
+                <nav class="space-y-0.5" aria-label="Primary navigation">
+                    <a class="@NavClass(isDashboard)" href="/Dashboard">
+                        <span class="flex items-center gap-2.5">
+                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <rect width="7" height="9" x="3" y="3" rx="1" />
+                                <rect width="7" height="5" x="14" y="3" rx="1" />
+                                <rect width="7" height="9" x="14" y="12" rx="1" />
+                                <rect width="7" height="5" x="3" y="16" rx="1" />
+                            </svg>
+                            <span>Dashboard</span>
+                        </span>
+                    </a>
+                    <a class="@NavClass(isBuckets)" href="/Buckets">
+                        <span class="flex items-center gap-2.5">
+                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <ellipse cx="12" cy="5" rx="9" ry="3" />
+                                <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+                                <path d="M3 12a9 3 0 0 0 18 0" />
+                            </svg>
+                            <span>Buckets</span>
+                        </span>
+                        <span class="@CountClass(isBuckets)">@Model.BucketCount</span>
+                    </a>
+                </nav>
+            </div>
+
+            @if (isAdmin)
+            {
+                <div>
+                    <p class="mb-1.5 px-3 text-xs font-medium text-slate-400">Administration</p>
+                    <nav class="space-y-0.5" aria-label="Administration navigation">
+                        <a class="@NavClass(isApiKeys)" href="/ApiKeys">
+                            <span class="flex items-center gap-2.5">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 2-9.6 9.6" />
+                                    <circle cx="7.5" cy="15.5" r="5.5" />
+                                </svg>
+                                <span>API keys</span>
+                            </span>
+                            <span class="@CountClass(isApiKeys)">@Model.ApiKeyCount</span>
+                        </a>
+                        <a class="@NavClass(isUsers)" href="/Users">
+                            <span class="flex items-center gap-2.5">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                </svg>
+                                <span>Users</span>
+                            </span>
+                            <span class="@CountClass(isUsers)">@Model.UserCount</span>
+                        </a>
+                        <a class="@NavClass(isCluster)" href="/Cluster">
+                            <span class="flex items-center gap-2.5">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <rect width="7" height="7" x="3" y="3" rx="1" />
+                                    <rect width="7" height="7" x="14" y="3" rx="1" />
+                                    <rect width="7" height="7" x="14" y="14" rx="1" />
+                                    <rect width="7" height="7" x="3" y="14" rx="1" />
+                                </svg>
+                                <span>Cluster</span>
+                            </span>
+                            @if (Model.ClusterNodeCount > 0)
+                            {
+                                <span class="@CountClass(isCluster)">@Model.ClusterNodeCount</span>
+                            }
+                        </a>
+                        <a class="@NavClass(isOperations)" href="/Dashboard/Operations">
+                            <span class="flex items-center gap-2.5">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m9 12 2 2 4-4" />
+                                </svg>
+                                <span>Integrity &amp; DR</span>
+                            </span>
+                        </a>
+                        <a class="@NavClass(isAudit)" href="/Audit">
+                            <span class="flex items-center gap-2.5">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+                                </svg>
+                                <span>Audit logs</span>
+                            </span>
+                        </a>
+                    </nav>
+                </div>
+            }
+        </div>
+
+        <div class="mt-6 border-t border-slate-200 pt-3">
+            @if (!string.IsNullOrWhiteSpace(currentUser))
+            {
+                <div class="mb-2 flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2">
+                    <span class="truncate text-xs font-medium text-slate-900" title="@currentUser">@currentUser</span>
+                    <span class="shrink-0 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">@currentRole</span>
+                </div>
+                <a class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-900" href="/account/password">
+                    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    <span>Change password</span>
+                </a>
+            }
+            <form action="/logout" method="post">
+                @Html.AntiForgeryToken()
+                <button class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-600 transition-colors duration-150 hover:bg-rose-50 hover:text-rose-700" type="submit">
+                    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" x2="9" y1="12" y2="12" />
+                    </svg>
+                    <span>Sign out</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</aside>
+
+<script>
+    (function () {
+        var toggleBtn = document.getElementById('leftMenuToggle');
+        var content = document.getElementById('leftMenuContent');
+        if (!toggleBtn || !content) return;
+        toggleBtn.addEventListener('click', function () {
+            var isHidden = content.classList.contains('hidden');
+            content.classList.toggle('hidden', !isHidden);
+            content.classList.toggle('flex', isHidden);
+            toggleBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+        });
+    })();
+</script>

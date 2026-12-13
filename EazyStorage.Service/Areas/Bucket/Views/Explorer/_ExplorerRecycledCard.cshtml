@@ -1,0 +1,13 @@
+@model BucketExplorerViewModel
+
+@if (Model.RecycledObjectCount > 0)
+{
+    <a class="flex items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-3.5 transition-colors duration-150 hover:border-slate-300 hover:bg-slate-50"
+       asp-area="Bucket" asp-controller="Recycle" asp-action="Index" asp-route-id="@Model.Id" asp-route-folderId="@Model.FolderId">
+        <div>
+            <span class="text-sm font-medium text-slate-900">Recycle bin (<span class="font-mono tabular-nums">@Model.RecycledObjectCount.ToString("N0")</span>)</span>
+            <span class="ml-2 text-xs text-slate-500">@(Model.FolderId.HasValue ? "From this folder and subfolders" : "From this bucket")</span>
+        </div>
+        <span class="text-xs font-medium text-blue-600">Open recycle bin</span>
+    </a>
+}

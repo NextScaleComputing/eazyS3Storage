@@ -1,0 +1,30 @@
+@model BucketListItemViewModel
+
+<tr class="transition-colors duration-150 hover:bg-slate-50/70">
+    <td class="whitespace-nowrap px-5 py-3.5">
+        <a class="inline-flex items-center gap-2 font-medium text-slate-900 transition-colors duration-150 hover:text-blue-600" href="/Buckets/@Model.Id">
+            <svg class="h-4 w-4 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <ellipse cx="12" cy="5" rx="9" ry="3" />
+                <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+                <path d="M3 12a9 3 0 0 0 18 0" />
+            </svg>
+            <span class="font-mono text-sm">@Model.Name</span>
+        </a>
+    </td>
+    <td class="whitespace-nowrap px-5 py-3.5 text-right font-mono text-xs text-slate-700 tabular-nums">@Model.ObjectCount.ToString("N0")</td>
+    <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-500 tabular-nums">@Model.CreatedUtc.ToString("u")</td>
+    <td class="px-5 py-3.5">@await Html.PartialAsync("_StorageUsage", new BucketStorageUsageViewModel { UsedBytes = Model.UsedBytes, QuotaBytes = Model.QuotaBytes })</td>
+    <td class="whitespace-nowrap px-5 py-3.5 text-right">
+        <div class="inline-flex items-center gap-3">
+            <a class="text-xs font-medium text-blue-600 hover:underline" href="/Buckets/@Model.Id/Explorer">Files</a>
+            @if (Model.ObjectCount == 0 && User.IsInRole("Admin"))
+            {
+                <form action="/Buckets/Home/Delete" method="post" onsubmit="return confirm('Delete this empty bucket?');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button class="cursor-pointer text-xs font-medium text-rose-600 hover:text-rose-800 hover:underline" type="submit">Delete</button>
+                </form>
+            }
+        </div>
+    </td>
+</tr>

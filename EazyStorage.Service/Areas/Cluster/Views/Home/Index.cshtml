@@ -1,0 +1,144 @@
+@model ClusterOverview
+@{
+    ViewData["Title"] = "Cluster";
+    var statusBadge = Model.OverallStatus == "Healthy"
+        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+        : Model.OverallStatus == "Warning"
+            ? "border-amber-200 bg-amber-50 text-amber-800"
+            : "border-rose-200 bg-rose-50 text-rose-700";
+    var healthyNodes = Model.Nodes.Count(x => x.Node.Status == ClusterNodeStatus.Healthy);
+    var generatedBundle = ViewData["GeneratedJoinBundle"] as GeneratedJoinBundle;
+}
+
+<section class="max-w-7xl space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <h1 class="text-xl font-semibold tracking-tight text-slate-900">Cluster</h1>
+            <span class="inline-flex rounded-md border px-2 py-0.5 text-xs font-medium @statusBadge">@Model.OverallStatus</span>
+            @if (!Model.ClusterEnabled)
+            {
+                <span class="inline-flex rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600">Single-node mode</span>
+            }
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+            @if (Model.ClusterEnabled)
+            {
+                <form action="/Cluster/Heal" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">Run healer</button>
+                </form>
+                @if (Model.PendingDeletions > 0)
+                {
+                    <form action="/Cluster/Gc" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">Flush pending deletes</button>
+                    </form>
+                }
+            }
+            <button type="button" data-drawer-open="add-node-drawer" class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-blue-700">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" /></svg>
+                <span>Add node</span>
+            </button>
+        </div>
+    </div>
+
+    @if (TempData["ClusterSuccess"] is string success)
+    {
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">@success</div>
+    }
+    @if (TempData["ClusterError"] is string error)
+    {
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">@error</div>
+    }
+
+    @if (generatedBundle is not null)
+    {
+        <div class="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-sm font-semibold text-slate-900">Join bundle for <span class="font-mono">@generatedBundle.TargetNodeId</span></h2>
+                    <span class="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-xs text-blue-700 tabular-nums">Expires @generatedBundle.ExpiresUtc.ToString("HH:mm") UTC</span>
+                </div>
+                <button type="button" data-copy-target="join-env-snippet" class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">Copy .env</button>
+            </div>
+            <pre id="join-env-snippet" class="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-slate-800">@generatedBundle.EnvFileContent</pre>
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                <code id="join-compose-cmd" class="font-mono text-xs text-slate-800">@generatedBundle.ComposeCommand</code>
+                <button type="button" data-copy-target="join-compose-cmd" class="cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50">Copy command</button>
+            </div>
+        </div>
+    }
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <div class="text-xs font-medium text-slate-500">Nodes online</div>
+            <div class="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">@healthyNodes / @Model.Nodes.Count</div>
+            <div class="mt-1 font-mono text-xs text-slate-500">Local: @Model.LocalNodeId</div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <div class="text-xs font-medium text-slate-500">Replication policy</div>
+            <div class="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">R=@Model.Policy.DesiredReplicationFactor / W=@Model.Policy.MinWriteQuorum</div>
+            <div class="mt-1 font-mono text-xs text-slate-500 tabular-nums">Backfill: @(Model.Policy.BackfillMaxBytesPerSecond / (1024 * 1024)) MB/s</div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+                <span>Replica sync</span>
+                @if (Model.UnderReplicatedVersions > 0)
+                {
+                    <span class="font-mono text-amber-700 tabular-nums">@Model.UnderReplicatedVersions pending</span>
+                }
+            </div>
+            <div class="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">@Model.SyncPercent.ToString("F1")%</div>
+            <progress class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 accent-blue-600" max="100" value="@Math.Round(Model.SyncPercent)"></progress>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+            <div class="text-xs font-medium text-slate-500">MariaDB Galera</div>
+            <div class="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums">@(Model.Galera.IsGaleraEnabled ? $"{Model.Galera.State} ({Model.Galera.ClusterSize})" : "Standalone")</div>
+            <div class="mt-1 font-mono text-xs text-slate-500 tabular-nums">Pending deletes: @Model.PendingDeletions</div>
+        </div>
+    </div>
+
+    @await Html.PartialAsync("_NodesTable", Model)
+    @await Html.PartialAsync("_ClusterPolicyCard", Model)
+    @await Html.PartialAsync("_AddNodeDrawer", Model)
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const drawer = document.getElementById('add-node-drawer');
+            if (drawer) {
+                const openDrawer = () => {
+                    drawer.classList.remove('hidden');
+                    drawer.setAttribute('aria-hidden', 'false');
+                    drawer.querySelector('input')?.focus();
+                };
+                const closeDrawer = () => {
+                    drawer.classList.add('hidden');
+                    drawer.setAttribute('aria-hidden', 'true');
+                };
+                document.querySelectorAll('[data-drawer-open="add-node-drawer"]').forEach(b => b.addEventListener('click', openDrawer));
+                drawer.querySelectorAll('[data-drawer-close]').forEach(b => b.addEventListener('click', closeDrawer));
+                document.addEventListener('keydown', e => {
+                    if (e.key === 'Escape' && !drawer.classList.contains('hidden')) closeDrawer();
+                });
+            }
+
+            document.querySelectorAll('[data-copy-target]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const target = document.getElementById(btn.getAttribute('data-copy-target'));
+                    if (!target) return;
+                    try {
+                        await navigator.clipboard.writeText(target.textContent || '');
+                        const original = btn.textContent;
+                        btn.textContent = 'Copied';
+                        setTimeout(() => { btn.textContent = original; }, 1500);
+                    } catch { /* clipboard unavailable */ }
+                });
+            });
+        })();
+    </script>
+}

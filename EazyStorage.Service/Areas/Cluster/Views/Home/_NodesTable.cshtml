@@ -1,0 +1,102 @@
+@model ClusterOverview
+
+<div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div class="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+        <h2 class="text-sm font-semibold text-slate-900">Cluster nodes</h2>
+        <span class="font-mono text-xs text-slate-500 tabular-nums">@Model.Nodes.Count registered</span>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                <tr>
+                    <th class="px-5 py-3">Node</th>
+                    <th class="px-5 py-3">Endpoint &amp; domain</th>
+                    <th class="px-5 py-3">Status</th>
+                    <th class="px-5 py-3">Storage volume</th>
+                    <th class="px-5 py-3">Replicas</th>
+                    <th class="px-5 py-3">Last heartbeat (UTC)</th>
+                    <th class="px-5 py-3">Manage</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @foreach (var item in Model.Nodes)
+                {
+                    var node = item.Node;
+                    var badgeClass = node.Status switch
+                    {
+                        ClusterNodeStatus.Healthy => "border-emerald-200 bg-emerald-50 text-emerald-700",
+                        ClusterNodeStatus.Draining => "border-amber-200 bg-amber-50 text-amber-800",
+                        ClusterNodeStatus.ReadOnly => "border-blue-200 bg-blue-50 text-blue-700",
+                        _ => "border-rose-200 bg-rose-50 text-rose-700"
+                    };
+                    var usedBytes = Math.Max(0, node.CapacityBytes - node.FreeBytes);
+                    <tr class="align-top transition-colors duration-150 hover:bg-slate-50/70">
+                        <td class="px-5 py-3.5">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-mono font-medium text-slate-900">@node.NodeId</span>
+                                @if (item.IsLocal)
+                                {
+                                    <span class="rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-blue-700">Local</span>
+                                }
+                            </div>
+                            <div class="mt-0.5 font-mono text-[11px] text-slate-400">@(node.Version ?? "-")</div>
+                        </td>
+                        <td class="px-5 py-3.5">
+                            <div class="font-mono text-xs text-slate-800">@(string.IsNullOrWhiteSpace(node.AdvertiseEndpoint) ? "local-only" : node.AdvertiseEndpoint)</div>
+                            <div class="mt-0.5 text-xs text-slate-500">Domain: <span class="font-mono">@node.FailureDomain</span></div>
+                        </td>
+                        <td class="px-5 py-3.5">
+                            <span class="inline-flex rounded-md border px-2 py-0.5 text-xs font-medium @badgeClass">@node.Status</span>
+                        </td>
+                        <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-700 tabular-nums">
+                            @if (node.CapacityBytes > 0)
+                            {
+                                <div>@FormatBytes(node.FreeBytes) free</div>
+                                <div class="text-[11px] text-slate-400">@FormatBytes(usedBytes) / @FormatBytes(node.CapacityBytes)</div>
+                            }
+                            else
+                            {
+                                <span class="text-slate-400">-</span>
+                            }
+                        </td>
+                        <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-700 tabular-nums">
+                            <div>@item.CommittedReplicaCount.ToString("N0") committed</div>
+                            @if (item.CorruptReplicaCount > 0)
+                            {
+                                <div class="text-rose-700">@item.CorruptReplicaCount.ToString("N0") corrupt</div>
+                            }
+                        </td>
+                        <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-600 tabular-nums">
+                            @node.LastHeartbeatUtc.ToString("yyyy-MM-dd HH:mm:ss")
+                        </td>
+                        <td class="px-5 py-3.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                @if (node.Status == ClusterNodeStatus.Healthy && Model.Nodes.Count > 1)
+                                {
+                                    <form action="/Cluster/Nodes/@node.NodeId/Drain" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="cursor-pointer rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 transition-colors duration-150 hover:bg-amber-100">Drain</button>
+                                    </form>
+                                }
+                                @if (node.Status is ClusterNodeStatus.Draining or ClusterNodeStatus.ReadOnly)
+                                {
+                                    <form action="/Cluster/Nodes/@node.NodeId/Activate" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 transition-colors duration-150 hover:bg-emerald-100">Activate</button>
+                                    </form>
+                                }
+                                @if (!item.IsLocal)
+                                {
+                                    <form action="/Cluster/Nodes/@node.NodeId/Remove" method="post" onsubmit="return confirm('Remove node @node.NodeId from the cluster?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="cursor-pointer rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 transition-colors duration-150 hover:bg-rose-100">Remove</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,52 @@
+@model CleanupMonitoringViewModel
+
+<section class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div class="border-b border-slate-200 px-5 py-4">
+        <h2 class="text-sm font-semibold text-slate-900">Recent cleanup runs</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <thead class="bg-slate-50 text-xs font-medium text-slate-500">
+                <tr>
+                    <th class="px-5 py-3">Started / finished (UTC)</th>
+                    <th class="px-5 py-3">Status</th>
+                    <th class="px-5 py-3">Files purged</th>
+                    <th class="px-5 py-3">Versions pruned</th>
+                    <th class="px-5 py-3">Reclaimed space</th>
+                    <th class="px-5 py-3">Failures / audit</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @if (Model.Runs.Count == 0)
+                {
+                    <tr><td colspan="6" class="px-5 py-8 text-center text-xs text-slate-500">No cleanup runs recorded yet</td></tr>
+                }
+                @foreach (var run in Model.Runs)
+                {
+                    var statusBadge = run.Status == "Succeeded"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : run.Status == "Running"
+                            ? "border-blue-200 bg-blue-50 text-blue-700"
+                            : "border-rose-200 bg-rose-50 text-rose-700";
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs tabular-nums">
+                            <div class="text-slate-900">@run.StartedUtc.ToString("u")</div>
+                            <div class="mt-0.5 text-slate-500">@(run.CompletedUtc?.ToString("u") ?? "In progress")</div>
+                        </td>
+                        <td class="px-5 py-3.5">
+                            <span class="inline-flex rounded-md border px-2 py-0.5 text-xs font-medium @statusBadge">@run.Status</span>
+                            @if (!string.IsNullOrWhiteSpace(run.Error))
+                            {
+                                <div class="mt-1 break-all text-xs text-slate-500">@run.Error</div>
+                            }
+                        </td>
+                        <td class="px-5 py-3.5 font-mono text-xs text-slate-700 tabular-nums">@run.PurgedObjects</td>
+                        <td class="px-5 py-3.5 font-mono text-xs text-slate-700 tabular-nums">@run.PrunedVersions</td>
+                        <td class="px-5 py-3.5 font-mono text-xs text-slate-900 tabular-nums">@FormatBytes(run.ReclaimedBytes)</td>
+                        <td class="px-5 py-3.5 text-xs"><a class="font-medium text-blue-600 hover:underline" href="/Audit?correlationId=@run.Id"><span class="font-mono tabular-nums">@run.FailureCount</span> · Events</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
