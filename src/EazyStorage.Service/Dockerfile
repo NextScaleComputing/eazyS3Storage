@@ -11,12 +11,12 @@ USER app
 # This stage is used to build the service project
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
-WORKDIR /src
-COPY ["EazyStorage.Service/EazyStorage.Service.csproj", "EazyStorage.Service/"]
-COPY ["EazyStorage/EazyStorage.csproj", "EazyStorage/"]
-RUN dotnet restore "./EazyStorage.Service/EazyStorage.Service.csproj"
+WORKDIR /repo
+COPY ["src/EazyStorage.Service/EazyStorage.Service.csproj", "src/EazyStorage.Service/"]
+COPY ["src/EazyStorage/EazyStorage.csproj", "src/EazyStorage/"]
+RUN dotnet restore "./src/EazyStorage.Service/EazyStorage.Service.csproj"
 COPY . .
-WORKDIR "/src/EazyStorage.Service"
+WORKDIR "/repo/src/EazyStorage.Service"
 RUN dotnet build "./EazyStorage.Service.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 # This stage is used to publish the service project to be copied to the final stage

@@ -24,8 +24,8 @@ services:
   eazystore:
     image: docker.io/bitengine/eazystorageservice:latest
     build:
-      context: ../..
-      dockerfile: EazyStorage.Service/Dockerfile
+      context: ../../..
+      dockerfile: src/EazyStorage.Service/Dockerfile
     network_mode: host
     depends_on:
       mariadb:

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EazyStorage/EazyStorage.csproj" />
+    <Project Path="src/EazyStorage.Service/EazyStorage.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EazyStorage.Tests/EazyStorage.Tests.csproj" />
+    <Project Path="tests/EazySpace.CLI.Testing/EazySpace.CLI.Testing.csproj" />
+  </Folder>
+</Solution>

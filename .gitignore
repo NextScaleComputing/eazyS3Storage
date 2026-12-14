@@ -363,8 +363,8 @@ MigrationBackup/
 FodyWeavers.xsd
 
 # EazyStorage runtime storage, node identity, DataProtection keys, and local overrides
-EazyStorage.Service/data/
-EazyStorage.Service/appsettings.Development.json
+src/EazyStorage.Service/data/
+src/EazyStorage.Service/appsettings.Development.json
 appsettings.local.json
 .env
 .env.*

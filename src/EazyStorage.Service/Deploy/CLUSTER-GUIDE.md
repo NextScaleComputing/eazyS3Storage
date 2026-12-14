@@ -9,7 +9,7 @@ EazyStorage clusters run identically on every server: each node runs `eazystore`
 Per repository policy, generate the EF Core migration manually before upgrading existing databases:
 
 ```powershell
-dotnet ef migrations add AddSymmetricClusterSupport --project EazyStorage --startup-project EazyStorage.Service
+dotnet ef migrations add AddSymmetricClusterSupport --project src/EazyStorage --startup-project src/EazyStorage.Service
 ```
 
 In the generated migration's `Up` method, ensure existing single-node rows are backfilled cleanly to `node-1` before creating the composite unique index on `(ObjectVersionId, NodeId)`:

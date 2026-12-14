@@ -9,11 +9,11 @@ WORKDIR /app
 # This stage is used to build the service project
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
-WORKDIR /src
-COPY ["EazySpace.CLI.Testing/EazySpace.CLI.Testing.csproj", "EazySpace.CLI.Testing/"]
-RUN dotnet restore "./EazySpace.CLI.Testing/EazySpace.CLI.Testing.csproj"
+WORKDIR /repo
+COPY ["tests/EazySpace.CLI.Testing/EazySpace.CLI.Testing.csproj", "tests/EazySpace.CLI.Testing/"]
+RUN dotnet restore "./tests/EazySpace.CLI.Testing/EazySpace.CLI.Testing.csproj"
 COPY . .
-WORKDIR "/src/EazySpace.CLI.Testing"
+WORKDIR "/repo/tests/EazySpace.CLI.Testing"
 RUN dotnet build "./EazySpace.CLI.Testing.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 # This stage is used to publish the service project to be copied to the final stage

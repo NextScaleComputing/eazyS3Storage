@@ -66,11 +66,11 @@ flowchart LR
 
 | Path | Description |
 | --- | --- |
-| `EazyStorage/` | Core domain library: `IStorageService`, storage engine logic, EF Core `StorageDbContext`, entities, and MariaDB migrations. |
-| `EazyStorage.Service/` | ASP.NET Core web host: S3 protocol controller, Management REST API, Razor Web UI, authentication/RBAC, symmetric clustering, encryption, background workers, and Prometheus/OpenTelemetry instrumentation. |
-| `EazyStorage.Service/Deploy/` | Docker Compose manifests (single-node & symmetric Galera cluster), cluster setup guide, and backup/restore scripts. |
-| `EazySpace.CLI.Testing/` | Command-line S3 probe and testing utility. |
-| `EazyStorage.Tests/` | Integration and unit test suite (runs against disposable MariaDB databases) plus authenticated HTTP smoke test script. |
+| `src/EazyStorage/` | Core domain library: `IStorageService`, storage engine logic, EF Core `StorageDbContext`, entities, and MariaDB migrations. |
+| `src/EazyStorage.Service/` | ASP.NET Core web host: S3 protocol controller, Management REST API, Razor Web UI, authentication/RBAC, symmetric clustering, encryption, background workers, and Prometheus/OpenTelemetry instrumentation. |
+| `src/EazyStorage.Service/Deploy/` | Docker Compose manifests (single-node & symmetric Galera cluster), cluster setup guide, and backup/restore scripts. |
+| `tests/EazySpace.CLI.Testing/` | Command-line S3 probe and testing utility. |
+| `tests/EazyStorage.Tests/` | Integration and unit test suite (runs against disposable MariaDB databases) plus authenticated HTTP smoke test script. |
 | `docs/` | Detailed architecture, API, storage operations, and configuration documentation. |
 
 ---
@@ -80,7 +80,7 @@ flowchart LR
 ### Option 1: Docker Compose (Single Node)
 
 1. Ensure a MariaDB 11.4+ instance is reachable (or add a `mariadb` service in your compose stack).
-2. Create an `.env` file beside `EazyStorage.Service/Deploy/docker-compose.yaml`:
+2. Create an `.env` file beside `src/EazyStorage.Service/Deploy/docker-compose.yaml`:
 
 ```env
 EAZYSTORAGE_ADMIN_USERNAME=admin
@@ -94,7 +94,7 @@ EAZYSTORAGE_METRICS_TOKEN=<optional-prometheus-bearer-token>
 3. Update the `Database__*` settings in `docker-compose.yaml` (or supply via environment variables) to point to your MariaDB host and password, then start the service:
 
 ```bash
-cd EazyStorage.Service/Deploy
+cd src/EazyStorage.Service/Deploy
 docker compose up -d
 ```
 
@@ -126,12 +126,12 @@ $env:Admin__Password = "change-me-admin-password"
 $env:S3__DefaultAccessKey = "local-access-key"
 $env:S3__DefaultSecretKey = "local-secret-key"
 
-dotnet run --project EazyStorage.Service
+dotnet run --project src/EazyStorage.Service
 ```
 
 ### Option 3: Symmetric 3-Node Cluster (HA)
 
-See [EazyStorage.Service/Deploy/CLUSTER-GUIDE.md](EazyStorage.Service/Deploy/CLUSTER-GUIDE.md) for step-by-step instructions on bootstrapping Node 1 and expanding online to 3+ nodes with MariaDB Galera and peer-to-peer blob replication.
+See [src/EazyStorage.Service/Deploy/CLUSTER-GUIDE.md](src/EazyStorage.Service/Deploy/CLUSTER-GUIDE.md) for step-by-step instructions on bootstrapping Node 1 and expanding online to 3+ nodes with MariaDB Galera and peer-to-peer blob replication.
 
 ---
 
@@ -172,12 +172,12 @@ docker run --detach --rm --name eazystorage-test-db \
   -p 127.0.0.1:13307:3306 \
   mariadb:11.4
 
-dotnet test EazyStorage.Tests/EazyStorage.Tests.csproj
+dotnet test tests/EazyStorage.Tests/EazyStorage.Tests.csproj
 
 docker stop eazystorage-test-db
 ```
 
-See [EazyStorage.Tests/README.md](EazyStorage.Tests/README.md) for custom connection strings and running the authenticated HTTP smoke test script.
+See [tests/EazyStorage.Tests/README.md](tests/EazyStorage.Tests/README.md) for custom connection strings and running the authenticated HTTP smoke test script.
 
 ---
 
@@ -190,9 +190,9 @@ See [EazyStorage.Tests/README.md](EazyStorage.Tests/README.md) for custom connec
 | [Management & Monitoring API](docs/management-api.md) | Complete `/api/*` endpoint reference, authentication, Swagger, health probes, and Prometheus metrics. |
 | [Storage Operations & DR](docs/storage-operations.md) | Quotas, recycle bin, version retention, object protection & WORM locks, SSE-S3 encryption, integrity scrubbing, alerting, and backup/restore. |
 | [Configuration Reference](docs/configuration.md) | Complete `appsettings.json` and environment variable reference for single-node and clustered deployments. |
-| [Symmetric Cluster Guide](EazyStorage.Service/Deploy/CLUSTER-GUIDE.md) | Deploying 1-node cluster-ready instances, expanding online to 3+ nodes, and Galera recovery runbooks. |
-| [Deployment & Auth Bootstrap](EazyStorage.Service/Deploy/README.md) | Environment bootstrap credentials, RBAC role matrix, and single-node enterprise setup. |
-| [Test Suite Guide](EazyStorage.Tests/README.md) | Running MariaDB-backed integration tests and HTTP smoke tests. |
+| [Symmetric Cluster Guide](src/EazyStorage.Service/Deploy/CLUSTER-GUIDE.md) | Deploying 1-node cluster-ready instances, expanding online to 3+ nodes, and Galera recovery runbooks. |
+| [Deployment & Auth Bootstrap](src/EazyStorage.Service/Deploy/README.md) | Environment bootstrap credentials, RBAC role matrix, and single-node enterprise setup. |
+| [Test Suite Guide](tests/EazyStorage.Tests/README.md) | Running MariaDB-backed integration tests and HTTP smoke tests. |
 
 ---
 
@@ -200,5 +200,5 @@ See [EazyStorage.Tests/README.md](EazyStorage.Tests/README.md) for custom connec
 
 - **Never leave fallback credentials active in production.** Set strong values for `Admin__Password`, `S3__DefaultAccessKey` / `S3__DefaultSecretKey`, `Database__Password`, and (in cluster mode) `Cluster__SharedSecret`.
 - **Enable SSE-S3 at rest** by setting `Storage__Encryption__MasterKey` and backing it up in an external secret manager.
-- **Persist `/app/data`** across container upgrades. Never commit runtime data directories (`EazyStorage.Service/data/`) or `DataProtection-Keys` to source control.
+- **Persist `/app/data`** across container upgrades. Never commit runtime data directories (`src/EazyStorage.Service/data/`) or `DataProtection-Keys` to source control.
 - **Isolate cluster internal routes**: Firewall `/internal/cluster/*` and MariaDB Galera ports (`4567`, `4568`, `4444`) so only cluster member IPs can reach them.

@@ -2,8 +2,8 @@ services:
   eazystore:
     image: docker.io/bitengine/eazystorageservice:latest
     build:
-      context: ../..
-      dockerfile: EazyStorage.Service/Dockerfile
+      context: ../../..
+      dockerfile: src/EazyStorage.Service/Dockerfile
     ports:
       - "8080:8080"
     environment:

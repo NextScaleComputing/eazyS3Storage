@@ -8,7 +8,7 @@ Start an isolated database (do not use the application's database):
 docker run --detach --rm --name eazystorage-recycle-tests -e MARIADB_ROOT_PASSWORD=recycle-tests-only -p 127.0.0.1:13307:3306 mariadb:11.4
 ```
 
-After MariaDB is ready, run `dotnet test EazyStorage.Tests/EazyStorage.Tests.csproj` or use Visual Studio Test Explorer. Every test creates and drops its own randomly named `recycle_test_*` database. The database user needs create/drop database permissions.
+After MariaDB is ready, run `dotnet test tests/EazyStorage.Tests/EazyStorage.Tests.csproj` or use Visual Studio Test Explorer. Every test creates and drops its own randomly named `recycle_test_*` database. The database user needs create/drop database permissions.
 
 For another isolated MariaDB server, set `EAZYSTORAGE_TEST_MARIADB` to its connection string. The database name is always replaced with a new test database name.
 
@@ -32,7 +32,7 @@ docker stop eazystorage-recycle-tests
 
 ## Quotas, retention, and monitoring
 
-See [storage operations](../docs/storage-operations.md) for quota accounting, the 100-recent-plus-10-older version policy, persistent cleanup snapshots, alerts, audit names, configuration, and deployment precautions.
+See [storage operations](../../docs/storage-operations.md) for quota accounting, the 100-recent-plus-10-older version policy, persistent cleanup snapshots, alerts, audit names, configuration, and deployment precautions.
 
 The expanded suite covers quotas including recycled/duplicate versions, current-version retention, shared blobs, pending-deletion retries, bulk restore scoping, UTC date filters/totals, actor auditing, partial reclaimed-byte accounting, dashboard alerts, and the complete migration chain.
 
@@ -45,7 +45,7 @@ Launch the service against the disposable MariaDB above, using a separate conten
 Once the isolated host is listening, run:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File EazyStorage.Tests/Invoke-StorageSmokeTest.ps1 -BaseUri http://127.0.0.1:52739 -ConfirmIsolatedEnvironment
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/EazyStorage.Tests/Invoke-StorageSmokeTest.ps1 -BaseUri http://127.0.0.1:52739 -ConfirmIsolatedEnvironment
 ```
 
 The execution-policy override applies only to the child process. The smoke test uses `EAZYSTORAGE_ADMIN_KEY` (or `-AdminKey`) for key-only web login and Bearer admin API requests. There are no default credentials. Stop the test host and disposable database afterward.
@@ -54,4 +54,4 @@ The execution-policy override applies only to the child process. The smoke test 
 
 Web and admin API authentication verify the configured `Admin:Password` (or legacy `AdminKey` when the password is absent) without querying a user table. Web forms retain antiforgery protection. Admin API requests use `Authorization: Bearer <AdminKey>` with that credential; Basic `admin:<AdminKey>` is also accepted for compatibility. S3 credentials remain bucket-scoped and separate.
 
-Authentication regressions cover exact key validation, malformed headers, key rotation, legacy-cookie rejection, antiforgery protection, safe redirects, and user-free provisioning. Model and migration tests verify user-table removal and storage-data preservation. Use a long randomly generated key, HTTPS, and restricted network access. See [administrator deployment](../EazyStorage.Service/Deploy/README.md).
+Authentication regressions cover exact key validation, malformed headers, key rotation, legacy-cookie rejection, antiforgery protection, safe redirects, and user-free provisioning. Model and migration tests verify user-table removal and storage-data preservation. Use a long randomly generated key, HTTPS, and restricted network access. See [administrator deployment](../../src/EazyStorage.Service/Deploy/README.md).

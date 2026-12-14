@@ -4,6 +4,6 @@
 **/obj
 **/TestResults
 **/node_modules
-EazyStorage.Service/data
+src/EazyStorage.Service/data
 *.user
 *.suo

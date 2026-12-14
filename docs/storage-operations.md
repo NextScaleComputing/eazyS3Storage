@@ -104,15 +104,15 @@ A complete EazyStorage backup requires **four coordinated assets**:
 ### Built-in Scripts & Readiness Checks
 - Check DR status before/after changes via `/Dashboard/Operations` or `GET /api/operations/dr/readiness`.
 - Export a metadata & configuration manifest via `GET /api/operations/dr/manifest`.
-- Ready-to-use backup and restore scripts are provided in `EazyStorage.Service/Deploy/`:
+- Ready-to-use backup and restore scripts are provided in `src/EazyStorage.Service/Deploy/`:
   - Linux / macOS: `backup-eazystorage.sh` and `restore-eazystorage.sh`
   - Windows PowerShell: `backup-eazystorage.ps1` and `restore-eazystorage.ps1`
-- For clustered deployments, see the MariaDB Galera full power-loss recovery runbook in [EazyStorage.Service/Deploy/CLUSTER-GUIDE.md](../EazyStorage.Service/Deploy/CLUSTER-GUIDE.md).
+- For clustered deployments, see the MariaDB Galera full power-loss recovery runbook in [src/EazyStorage.Service/Deploy/CLUSTER-GUIDE.md](../src/EazyStorage.Service/Deploy/CLUSTER-GUIDE.md).
 
 ---
 
 ## 9. Database Migrations Policy
 
-- Schema updates are managed via **Entity Framework Core Migrations** in `EazyStorage/Infrastructure/Data/Migrations/`.
+- Schema updates are managed via **Entity Framework Core Migrations** in `src/EazyStorage/Infrastructure/Data/Migrations/`.
 - Never run ad-hoc DDL statements directly against MariaDB outside of EF Core migrations.
 - In multi-node Galera clusters, keep `Database__AutoMigrate=false` on peer nodes after bootstrapping to avoid concurrent DDL across nodes.

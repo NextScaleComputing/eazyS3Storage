@@ -13,7 +13,7 @@ The current checkout has an empty `ClientSDKSample.cs` and no `ProvisioningSampl
 If management requests return 401, verify the same AdminKey at `/login` and check that the proxy forwards the `Authorization` header. Never send AdminKey to S3 routes.
 
 ```powershell
-dotnet run --project .\EazySpace.CLI.Testing -- --aws-sdk-mode --base-url https://storage.example.com/
+dotnet run --project .\tests\EazySpace.CLI.Testing -- --aws-sdk-mode --base-url https://storage.example.com/
 ```
 
 S3 probes read bucket-scoped `S3:Bucket`, `S3:AccessKey` and `S3:SecretKey`, with `EAZYSTORAGE_BUCKET`, `EAZYSTORAGE_ACCESS_KEY` and `EAZYSTORAGE_SECRET_KEY` overrides. Add `--keep-resources` to retain the uploaded probe object.
@@ -35,4 +35,4 @@ If you use environment overrides, clear sensitive variables when finished:
 Remove-Item Env:EAZYSTORAGE_ADMIN_KEY -ErrorAction SilentlyContinue
 ```
 
-See [administrator deployment](../EazyStorage.Service/Deploy/README.md) for server configuration and migration precautions.
+See [administrator deployment](../../src/EazyStorage.Service/Deploy/README.md) for server configuration and migration precautions.

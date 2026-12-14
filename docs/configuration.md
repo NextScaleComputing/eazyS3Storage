@@ -1,7 +1,7 @@
 # Configuration Reference
 
 EazyStorage reads configuration using standard ASP.NET Core precedence:
-1. `EazyStorage.Service/appsettings.json`
+1. `src/EazyStorage.Service/appsettings.json`
 2. `appsettings.<ASPNETCORE_ENVIRONMENT>.json`
 3. User Secrets (Development)
 4. Environment variables (use double underscore `__` for nested keys, e.g., `Database__Password`)
