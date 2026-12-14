@@ -122,6 +122,72 @@ public sealed class ClusterFeaturesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SingleNodeRebindsStaleVolumeIdentityButRejectsActiveOrMultiNodeConflict()
+    {
+        var dirA = Path.Combine(Path.GetTempPath(), "eazystorage-single-a-" + Guid.NewGuid().ToString("N"));
+        var dirB = Path.Combine(Path.GetTempPath(), "eazystorage-single-b-" + Guid.NewGuid().ToString("N"));
+        var dirC = Path.Combine(Path.GetTempPath(), "eazystorage-single-c-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var scopeFactory = BuildScopeFactory("node-1");
+            var diskGuard = CreateDiskGuard();
+            var singleNodeOpts = Options.Create(new ClusterOptions { Enabled = false, NodeId = "node-1" });
+
+            var storeA = new NodeIdentityStore(dirA);
+            var membershipA = new ClusterMembershipService(scopeFactory, singleNodeOpts, storeA, diskGuard, NullLogger<ClusterMembershipService>.Instance);
+            await membershipA.RegisterAndValidateLocalNodeAsync(CancellationToken.None);
+
+            // While node-1 heartbeat is still fresh, a different volume is rejected even in single-node mode
+            var storeB = new NodeIdentityStore(dirB);
+            var membershipB = new ClusterMembershipService(scopeFactory, singleNodeOpts, storeB, diskGuard, NullLogger<ClusterMembershipService>.Instance);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => membershipB.RegisterAndValidateLocalNodeAsync(CancellationToken.None));
+
+            // Once heartbeat becomes stale (e.g., DB restored or container recreated), single-node rebinds automatically
+            await using (var db = CreateDb())
+            {
+                await db.ClusterNodes.Where(x => x.NodeId == "node-1")
+                    .ExecuteUpdateAsync(u => u.SetProperty(x => x.LastHeartbeatUtc, DateTime.UtcNow.AddMinutes(-5)));
+            }
+
+            await membershipB.RegisterAndValidateLocalNodeAsync(CancellationToken.None);
+            await using (var db = CreateDb())
+            {
+                var node = await db.ClusterNodes.SingleAsync(x => x.NodeId == "node-1");
+                Assert.Equal(storeB.GetOrCreateInstanceId(), node.InstanceId);
+            }
+
+            // If multiple nodes exist in ClusterNodes, stale rebind is still refused
+            await using (var db = CreateDb())
+            {
+                db.ClusterNodes.Add(new ClusterNode
+                {
+                    Id = Guid.NewGuid(),
+                    NodeId = "node-2",
+                    InstanceId = Guid.NewGuid(),
+                    AdvertiseEndpoint = "http://10.0.0.2:8080",
+                    FailureDomain = "default",
+                    Status = ClusterNodeStatus.Healthy,
+                    JoinedUtc = DateTime.UtcNow.AddHours(-1),
+                    LastHeartbeatUtc = DateTime.UtcNow
+                });
+                await db.ClusterNodes.Where(x => x.NodeId == "node-1")
+                    .ExecuteUpdateAsync(u => u.SetProperty(x => x.LastHeartbeatUtc, DateTime.UtcNow.AddMinutes(-5)));
+                await db.SaveChangesAsync();
+            }
+
+            var storeC = new NodeIdentityStore(dirC);
+            var membershipC = new ClusterMembershipService(scopeFactory, singleNodeOpts, storeC, diskGuard, NullLogger<ClusterMembershipService>.Instance);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => membershipC.RegisterAndValidateLocalNodeAsync(CancellationToken.None));
+        }
+        finally
+        {
+            if (Directory.Exists(dirA)) Directory.Delete(dirA, recursive: true);
+            if (Directory.Exists(dirB)) Directory.Delete(dirB, recursive: true);
+            if (Directory.Exists(dirC)) Directory.Delete(dirC, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task DatabaseXmlRepositoryPersistsKeysAndImportsLegacyFileKeysSeamlessly()
     {
         var legacyDir = Path.Combine(Path.GetTempPath(), "eazystorage-dp-legacy-" + Guid.NewGuid().ToString("N"));
