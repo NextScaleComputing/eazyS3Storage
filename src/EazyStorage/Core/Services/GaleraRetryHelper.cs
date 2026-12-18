@@ -40,7 +40,9 @@ public static class GaleraRetryHelper
             if (current is DbException dbEx)
             {
                 var sqlState = dbEx.SqlState;
-                if (sqlState is "40001" or "HY000" && IsDeadlockMessage(dbEx.Message))
+                if (sqlState is "40001" or "40P01")
+                    return true;
+                if (sqlState is "HY000" && IsDeadlockMessage(dbEx.Message))
                     return true;
                 if (IsDeadlockMessage(dbEx.Message))
                     return true;

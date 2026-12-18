@@ -12,9 +12,10 @@ internal sealed class MariaDbHealthCheck(IServiceScopeFactory scopeFactory) : IH
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<StorageDbContext>();
+        var engineName = db.Database.IsNpgsql() ? "PostgreSQL" : "MariaDB";
 
         return await db.Database.CanConnectAsync(cancellationToken)
-            ? HealthCheckResult.Healthy("MariaDB is reachable.")
-            : HealthCheckResult.Unhealthy("MariaDB is unavailable.");
+            ? HealthCheckResult.Healthy($"{engineName} is reachable.")
+            : HealthCheckResult.Unhealthy($"{engineName} is unavailable.");
     }
 }

@@ -3,8 +3,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EazyStorage.Infrastructure.Data;
 
-public sealed class StorageDbContext(DbContextOptions<StorageDbContext> options) : DbContext(options)
+public class StorageDbContext : DbContext
 {
+    public StorageDbContext(DbContextOptions<StorageDbContext> options) : base(options) { }
+
+    protected StorageDbContext(DbContextOptions options) : base(options) { }
+
+    protected virtual bool UseMySqlIndexPrefixLength => true;
     public DbSet<Bucket> Buckets => Set<Bucket>();
     public DbSet<StoredObject> Objects => Set<StoredObject>();
     public DbSet<ObjectFolder> ObjectFolders => Set<ObjectFolder>();
@@ -32,8 +37,9 @@ public sealed class StorageDbContext(DbContextOptions<StorageDbContext> options)
     {
         modelBuilder.Entity<ObjectFolder>(entity =>
         {
-            entity.HasIndex(x => new { x.BucketId, x.Path })
-                .HasPrefixLength(0, 255);
+            var pathIndex = entity.HasIndex(x => new { x.BucketId, x.Path });
+            if (UseMySqlIndexPrefixLength)
+                pathIndex.HasPrefixLength(0, 255);
 
             entity.HasOne(x => x.Bucket)
                 .WithMany(x => x.ObjectFolders)
@@ -84,8 +90,9 @@ public sealed class StorageDbContext(DbContextOptions<StorageDbContext> options)
         {
             entity.ToTable("StoredObjects");
             entity.HasQueryFilter(x => x.DeletedUtc == null);
-            entity.HasIndex(x => new { x.BucketId, x.Key })
-                .HasPrefixLength(0, 255);
+            var keyIndex = entity.HasIndex(x => new { x.BucketId, x.Key });
+            if (UseMySqlIndexPrefixLength)
+                keyIndex.HasPrefixLength(0, 255);
 
             entity.HasOne(x => x.CurrentVersion)
                 .WithMany()
@@ -194,8 +201,9 @@ public sealed class StorageDbContext(DbContextOptions<StorageDbContext> options)
         modelBuilder.Entity<PendingBlobDeletion>(entity =>
         {
             entity.ToTable("PendingBlobDeletions");
-            entity.HasIndex(x => new { x.NodeId, x.PhysicalPath })
-                .HasPrefixLength(0, 255);
+            var deletionIndex = entity.HasIndex(x => new { x.NodeId, x.PhysicalPath });
+            if (UseMySqlIndexPrefixLength)
+                deletionIndex.HasPrefixLength(0, 255);
         });
 
         modelBuilder.Entity<DataProtectionKeyRecord>(entity =>

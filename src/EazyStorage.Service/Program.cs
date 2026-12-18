@@ -33,7 +33,8 @@ var adminKey = AdminCredentialValidator.GetConfiguredKey(builder.Configuration);
 if (string.IsNullOrWhiteSpace(adminKey) || adminKey.Length > 2048)
     throw new InvalidOperationException(AdminCredentialValidator.Message("RequiredKey"));
 DatabaseStartupSafety.Validate(builder.Environment, builder.Configuration);
-var connectionString = ConfigReader.GetMariaDbConnectionString(builder.Configuration);
+var databaseProvider = ConfigReader.GetDatabaseProvider(builder.Configuration);
+var connectionString = ConfigReader.GetConnectionString(builder.Configuration, databaseProvider);
 var otlpEndpoint = Uri.TryCreate(builder.Configuration["OpenTelemetry:Otlp:Endpoint"], UriKind.Absolute, out var configuredOtlpEndpoint)
     ? configuredOtlpEndpoint
     : null;
@@ -69,13 +70,24 @@ var telemetry = builder.Services.AddOpenTelemetry()
             metrics.AddOtlpExporter(exporterOptions => exporterOptions.Endpoint = otlpEndpoint);
     });
 
-builder.Services.AddDbContext<StorageDbContext>(options =>
-    options
-        .UseLazyLoadingProxies()
-        .UseMySql(
-            connectionString,
-            ServerVersion.AutoDetect(connectionString),
-            mySqlOptions => mySqlOptions.EnableRetryOnFailure()));
+if (databaseProvider == DatabaseProvider.PostgreSql)
+{
+    builder.Services.AddDbContext<PostgresStorageDbContext>(options =>
+        options
+            .UseLazyLoadingProxies()
+            .UseNpgsql(connectionString, npgsqlOptions => npgsqlOptions.EnableRetryOnFailure()));
+    builder.Services.AddScoped<StorageDbContext>(sp => sp.GetRequiredService<PostgresStorageDbContext>());
+}
+else
+{
+    builder.Services.AddDbContext<StorageDbContext>(options =>
+        options
+            .UseLazyLoadingProxies()
+            .UseMySql(
+                connectionString,
+                ServerVersion.AutoDetect(connectionString),
+                mySqlOptions => mySqlOptions.EnableRetryOnFailure()));
+}
 
 var dataProtectionKeysPath = GetDataProtectionKeysPath(builder.Environment);
 Directory.CreateDirectory(dataProtectionKeysPath);
@@ -194,7 +206,7 @@ builder.Services.AddProblemDetails();
 var swaggerEnabled = builder.Configuration.GetValue("Swagger:Enabled", true);
 if (swaggerEnabled) builder.Services.AddManagementSwagger();
 builder.Services.AddHealthChecks()
-    .AddCheck<MariaDbHealthCheck>("mariadb", tags: ["ready"])
+    .AddCheck<MariaDbHealthCheck>(databaseProvider == DatabaseProvider.PostgreSql ? "postgresql" : "mariadb", tags: ["ready"])
     .AddCheck<LocalStorageHealthCheck>("local-storage", tags: ["ready"])
     .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"]);
 var proxyOptions = builder.Configuration.GetSection(ProxyOptions.SectionName).Get<ProxyOptions>() ?? new ProxyOptions();
@@ -272,13 +284,26 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
-var databaseConnection = new MySqlConnector.MySqlConnectionStringBuilder(connectionString);
-app.Logger.LogInformation(
-    "MariaDB connection target: Server={Server}; Port={Port}; Database={Database}; User={User}; Password=[REDACTED]",
-    databaseConnection.Server,
-    databaseConnection.Port,
-    databaseConnection.Database,
-    databaseConnection.UserID);
+if (databaseProvider == DatabaseProvider.PostgreSql)
+{
+    var pgConnection = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+    app.Logger.LogInformation(
+        "PostgreSQL connection target: Host={Host}; Port={Port}; Database={Database}; User={User}; Password=[REDACTED]",
+        pgConnection.Host,
+        pgConnection.Port,
+        pgConnection.Database,
+        pgConnection.Username);
+}
+else
+{
+    var databaseConnection = new MySqlConnector.MySqlConnectionStringBuilder(connectionString);
+    app.Logger.LogInformation(
+        "MariaDB connection target: Server={Server}; Port={Port}; Database={Database}; User={User}; Password=[REDACTED]",
+        databaseConnection.Server,
+        databaseConnection.Port,
+        databaseConnection.Database,
+        databaseConnection.UserID);
+}
 
 if (app.Environment.IsProduction())
 {
@@ -302,6 +327,14 @@ else if (autoMigrate)
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<StorageDbContext>();
     await DatabaseSeeder.MigrateDbContextAsync(db);
+}
+
+if (databaseProvider == DatabaseProvider.PostgreSql)
+{
+    var migrationOptions = ConfigReader.GetMariaDbMigrationOptions(builder.Configuration);
+    await using var scope = app.Services.CreateAsyncScope();
+    var pgDb = scope.ServiceProvider.GetRequiredService<PostgresStorageDbContext>();
+    await MariaDbToPostgresCopyService.RunIfNeededAsync(pgDb, migrationOptions, app.Logger);
 }
 
 await ImportLegacyDataProtectionKeysAsync(app.Services, dataProtectionKeysPath, app.Logger);

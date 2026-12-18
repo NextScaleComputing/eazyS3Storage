@@ -1,6 +1,8 @@
+using EazyStorage.Infrastructure.Data;
 using EazyStorage.Service.Configuration;
 using Microsoft.Extensions.Configuration;
 using MySqlConnector;
+using Npgsql;
 using Xunit;
 
 namespace EazyStorage.Tests;
@@ -57,5 +59,65 @@ public sealed class ConfigReaderTests
         var exception = Assert.Throws<InvalidOperationException>(() => ConfigReader.GetMariaDbConnectionString(configuration));
 
         Assert.Equal("Database:Password is required.", exception.Message);
+    }
+
+    [Fact]
+    public void MissingProviderDefaultsToMariaDb()
+    {
+        var configuration = new ConfigurationBuilder().Build();
+        Assert.Equal(DatabaseProvider.MariaDb, ConfigReader.GetDatabaseProvider(configuration));
+    }
+
+    [Theory]
+    [InlineData("PostgreSql")]
+    [InlineData("postgres")]
+    [InlineData("Npgsql")]
+    public void PostgresProviderAliasesAreParsed(string providerName)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Database:Provider"] = providerName })
+            .Build();
+
+        Assert.Equal(DatabaseProvider.PostgreSql, ConfigReader.GetDatabaseProvider(configuration));
+    }
+
+    [Fact]
+    public void UnsupportedProviderIsRejected()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Database:Provider"] = "Oracle" })
+            .Build();
+
+        Assert.Throws<InvalidOperationException>(() => ConfigReader.GetDatabaseProvider(configuration));
+    }
+
+    [Fact]
+    public void PostgresDefaultsAndOverridesWork()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Database:Provider"] = "PostgreSql",
+                ["Database:Password"] = "pg-secret"
+            })
+            .Build();
+
+        var connection = new NpgsqlConnectionStringBuilder(ConfigReader.GetPostgresConnectionString(configuration));
+        Assert.Equal("postgres", connection.Host);
+        Assert.Equal(5432, connection.Port);
+        Assert.Equal("eazystorage", connection.Database);
+        Assert.Equal("eazystorage", connection.Username);
+        Assert.Equal("pg-secret", connection.Password);
+        Assert.Equal(SslMode.Prefer, connection.SslMode);
+    }
+
+    [Fact]
+    public void MigrationOptionsDefaultToDisabled()
+    {
+        var configuration = new ConfigurationBuilder().Build();
+        var options = ConfigReader.GetMariaDbMigrationOptions(configuration);
+
+        Assert.False(options.Enabled);
+        Assert.Equal(3306u, options.SourcePort);
     }
 }
